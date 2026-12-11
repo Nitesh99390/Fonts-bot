@@ -1,7 +1,7 @@
 {
   "name": "fonts-bot",
-  "version": "3.3.0",
-  "description": "Smart Telegram Live Inline Font Bot with 64 colorful Unicode styles, self-hosted Clean-Copy Mini App (zero via @bot), vibrant 3-color button grid, and auto-learning favorites.",
+  "version": "4.0.0",
+  "description": "Smart Telegram Live Inline Font Bot v4.0 with 74 colorful Unicode styles, *Highlight* mode, Multi-Style Combos, 2-column Clean-Copy Mini App, and auto-learning favorites.",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

@@ -1,6 +1,6 @@
 "use strict";
 
-const { FONTS, FONT_MAP, getFontsByCategory, renderFont, searchFonts } = require("./fonts");
+const { FONTS, FONT_MAP, getFontsByCategory, renderFont, buildStyleCombos, searchFonts } = require("./fonts");
 const {
   buildFontGridKeyboard,
   buildResultKeyboard,
@@ -58,7 +58,7 @@ function createHandlers({ tg, store, config, getBotUsername }) {
     let raw = (iq.query || "").trim();
     let filterTag = "";
 
-    // Smart inline filter: "@bot #color Hello" or "@bot #fav Hello" or "@bot #bio Nitesh"
+    // Smart inline filter: "@bot #color Hello", "@bot #combo Hello Bhai", "@bot #fav Hello"
     const tagMatch = raw.match(/^#([a-zA-Z0-9_-]+)\s+([\s\S]+)$/);
     if (tagMatch) {
       filterTag = tagMatch[1];
@@ -69,30 +69,44 @@ function createHandlers({ tg, store, config, getBotUsername }) {
     const text = (isSample ? config.defaultSample : raw).slice(0, 1000);
     const preserve = store.getPreserveLinks(uid);
     const favIds = store.getFavorites(uid);
-    const { favSet, usage, ordered } = orderedFontsFor(uid, store, filterTag);
     const botUser = getBotUsername();
 
+    let results = [];
+    let nextOffset = "";
     const offset = Math.max(0, Number(iq.offset) || 0);
-    const slice = ordered.slice(offset, offset + INLINE_PAGE_SIZE);
-    const nextOffset = offset + INLINE_PAGE_SIZE < ordered.length ? String(offset + INLINE_PAGE_SIZE) : "";
 
-    const results = slice.map((f) => {
-      const styled = renderFont(f, text, preserve);
-      const isFav = favSet.has(f.id);
-      const count = Number(usage[f.id]) || 0;
-      const badge = isFav
-        ? `\u2B50 Favorite \u2022 ${f.name}`
-        : count >= 2
-          ? `\uD83D\uDD25 Frequently Used \u2022 ${f.name}`
-          : f.name;
-      return {
+    if (filterTag.toLowerCase() === "combo" || filterTag.toLowerCase() === "mix") {
+      const combos = buildStyleCombos(text, preserve);
+      results = combos.map((c, idx) => ({
         type: "article",
-        id: f.id,
-        title: styled.slice(0, 120),
-        description: isSample ? `${badge} \u2014 type text after @${botUser}` : badge,
-        input_message_content: { message_text: styled },
-      };
-    });
+        id: `combo_${idx}`,
+        title: c.styled.slice(0, 120),
+        description: `\u2728 Combo \u2022 ${c.name}`,
+        input_message_content: { message_text: c.styled },
+      }));
+    } else {
+      const { favSet, usage, ordered } = orderedFontsFor(uid, store, filterTag);
+      const slice = ordered.slice(offset, offset + INLINE_PAGE_SIZE);
+      nextOffset = offset + INLINE_PAGE_SIZE < ordered.length ? String(offset + INLINE_PAGE_SIZE) : "";
+
+      results = slice.map((f) => {
+        const styled = renderFont(f, text, preserve);
+        const isFav = favSet.has(f.id);
+        const count = Number(usage[f.id]) || 0;
+        const badge = isFav
+          ? `\u2B50 Favorite \u2022 ${f.name}`
+          : count >= 2
+            ? `\uD83D\uDD25 Frequently Used \u2022 ${f.name}`
+            : f.name;
+        return {
+          type: "article",
+          id: f.id,
+          title: styled.slice(0, 120),
+          description: isSample ? `${badge} \u2014 type text after @${botUser}` : badge,
+          input_message_content: { message_text: styled },
+        };
+      });
+    }
 
     const payload = {
       inline_query_id: iq.id,
@@ -102,7 +116,6 @@ function createHandlers({ tg, store, config, getBotUsername }) {
       is_personal: true,
     };
 
-    // Top Inline Button -> Opens Clean Copy Mini App (tap any style -> copies & closes, ZERO "via @bot"!)
     if (config.miniAppUrl) {
       const webAppUrl = buildMiniAppUrl(config.miniAppUrl, {
         text: isSample ? "" : text,
@@ -144,9 +157,43 @@ function createHandlers({ tg, store, config, getBotUsername }) {
         chat_id: chatId,
         text:
           `\u2B50 <b>Favorite Fonts (${count})</b>\n` +
-          `Tap any font below to pin/unpin it. Pinned styles always appear <b>first</b> when you type <code>@${botUser}</code> in any chat!`,
+          `Tap any font below to pin/unpin it. Pinned styles always appear <b>first</b> in inline mode &amp; Clean Copy Studio!`,
         parse_mode: "HTML",
         reply_markup: buildFontGridKeyboard({ uid, mode: "fav", cat: "all", page: 0, store, defaultSample: config.defaultSample }),
+      });
+      return;
+    }
+
+    if (text.startsWith("/combo")) {
+      const input = text.replace(/^\/combo(?:@\S+)?\s*/i, "").trim() || store.getLastText(uid, config.defaultSample);
+      const combos = buildStyleCombos(input, store.getPreserveLinks(uid));
+      await tg.call("sendMessage", {
+        chat_id: chatId,
+        text: `\u2728 <b>Multi-Style Combos for:</b> <code>${escapeHtml(input)}</code>\nTap any colorful button to copy instantly:`,
+        parse_mode: "HTML",
+        reply_markup: buildBioKeyboard(combos),
+      });
+      return;
+    }
+
+    if (text.startsWith("/find")) {
+      const keyword = text.replace(/^\/find(?:@\S+)?\s*/i, "").trim();
+      if (!keyword) {
+        await tg.call("sendMessage", {
+          chat_id: chatId,
+          text: "\uD83D\uDD0D Usage: <code>/find blue</code>, <code>/find gamer</code>, <code>/find neon</code>, or <code>/find gothic</code>",
+          parse_mode: "HTML",
+        });
+        return;
+      }
+      const matched = searchFonts(keyword, FONTS).slice(0, 10);
+      const sample = store.getLastText(uid, config.defaultSample);
+      const items = matched.map((f) => ({ id: f.id, styled: renderFont(f, sample, store.getPreserveLinks(uid)) }));
+      await tg.call("sendMessage", {
+        chat_id: chatId,
+        text: `\uD83D\uDD0D <b>Matched styles for "${escapeHtml(keyword)}"</b> (tap to 1-tap copy):`,
+        parse_mode: "HTML",
+        reply_markup: buildBioKeyboard(items),
       });
       return;
     }
@@ -172,7 +219,7 @@ function createHandlers({ tg, store, config, getBotUsername }) {
         text:
           `\u2699\uFE0F <b>Smart Font Settings</b>\n\n` +
           `\u2022 <b>Colorful Button Grid:</b> Shows vibrant Blue / Green / Red buttons across the 3-column picker.\n` +
-          `\u2022 <b>Protect Links &amp; @mentions:</b> Keeps <code>https://</code> links, <code>@usernames</code>, and <code>#hashtags</code> clickable while styling the rest of your text.`,
+          `\u2022 <b>Protect Links &amp; @mentions:</b> Keeps <code>https://</code> links, <code>@usernames</code>, and <code>#hashtags</code> clickable.`,
         parse_mode: "HTML",
         reply_markup: buildSettingsKeyboard(preserve, colorGrid),
       });
@@ -199,7 +246,7 @@ function createHandlers({ tg, store, config, getBotUsername }) {
       await tg.call("sendMessage", {
         chat_id: chatId,
         text:
-          `\uD83D\uDCCA <b>Font Studio Pro Stats</b>\n\n` +
+          `\uD83D\uDCCA <b>Font Studio Pro v4.0 Stats</b>\n\n` +
           `\u2022 Total styles: <b>${FONTS.length}</b>\n` +
           `\u2022 Your favorites: <b>${myFavs}</b>\n` +
           `\u2022 Most used by you: <b>${escapeHtml(myTop || "None yet")}</b>\n` +
@@ -216,10 +263,11 @@ function createHandlers({ tg, store, config, getBotUsername }) {
       await tg.call("sendMessage", {
         chat_id: chatId,
         text:
-          `\u2728 <b>Font Studio Pro \u2022 ${FONTS.length} Colorful Smart Styles</b>\n\n` +
-          `\u2022 Type <code>@${botUser} Hello</code> in any chat \u2192 tap <b>\uD83D\uDCCB Copy Clean (No via @bot)</b> at the top to 1-tap copy &amp; auto-close!\n` +
-          `\u2022 Send any text here to preview &amp; copy, or pin <b>\u2B50 Favorites</b> to keep them first.\n` +
-          `\u2022 Inline filters: <code>@${botUser} #color Hello</code>, <code>#bio</code>, or <code>#fav</code>`,
+          `\u2728 <b>Font Studio Pro v4.0 \u2022 ${FONTS.length} Smart Styles</b>\n\n` +
+          `\u2022 <b>Clean Inline Copy:</b> Type <code>@${botUser} Hello</code> in any chat \u2192 tap <b>\uD83D\uDCCB Copy Clean</b> (zero <code>via @bot</code>!).\n` +
+          `\u2022 <b>Smart Highlight:</b> Wrap words in stars like <code>Kal *party* hai</code> to style ONLY highlighted words!\n` +
+          `\u2022 <b>Power Commands:</b> <code>/combo</code> (mixed styles), <code>/bio</code> (gamer names), <code>/find blue</code>, <code>/fav</code>.\n` +
+          `\u2022 <b>Inline Filters:</b> <code>#color</code>, <code>#combo</code>, <code>#bio</code>, <code>#fav</code>`,
         parse_mode: "HTML",
         reply_markup: buildFontGridKeyboard({ uid, mode: "pick", cat: "all", page: 0, store, defaultSample: config.defaultSample }),
       });
@@ -229,9 +277,19 @@ function createHandlers({ tg, store, config, getBotUsername }) {
     if (msg.chat?.type === "private") {
       const clean = text.slice(0, 500);
       store.setLastText(uid, clean);
+      const favIds = store.getFavorites(uid).slice(0, 3);
+      const favPreview = favIds
+        .map((id) => FONT_MAP.get(id))
+        .filter(Boolean)
+        .map((f) => `\u2B50 <code>${escapeHtml(renderFont(f, clean, store.getPreserveLinks(uid)))}</code>`)
+        .join("\n");
+      const header = favPreview
+        ? `\u270D\uFE0F <b>Text:</b> ${escapeHtml(clean)}\n\n<b>Quick Favorites (tap to copy):</b>\n${favPreview}\n\nOr pick any of ${FONTS.length} styles below:`
+        : `\u270D\uFE0F <b>Text:</b> ${escapeHtml(clean)}\n\nChoose any of ${FONTS.length} styles below:`;
+
       await tg.call("sendMessage", {
         chat_id: chatId,
-        text: `\u270D\uFE0F <b>Text:</b> ${escapeHtml(clean)}\n\nChoose a font style below:`,
+        text: header,
         parse_mode: "HTML",
         reply_markup: buildFontGridKeyboard({ uid, mode: "pick", cat: "all", page: 0, store, defaultSample: config.defaultSample }),
       });

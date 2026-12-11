@@ -40,9 +40,11 @@ async function main() {
 
   await tg.call("setMyCommands", {
     commands: [
-      { command: "start", description: "Open 3-column colorful font picker" },
-      { command: "fav", description: "Pin favorite styles to top of inline mode" },
+      { command: "start", description: "Open 3-column colorful font picker (74 styles)" },
+      { command: "combo", description: "Generate mixed multi-style combos" },
       { command: "bio", description: "Generate stylish Bio & Gamer names" },
+      { command: "find", description: "Search fonts by keyword (e.g. /find blue)" },
+      { command: "fav", description: "Pin favorite styles to top of inline mode" },
       { command: "settings", description: "Colorful grid & smart link protection" },
       { command: "stats", description: "View your top styles & bot stats" },
       { command: "reset", description: "Clear your favorite fonts" },
@@ -50,7 +52,7 @@ async function main() {
   }).catch(() => {});
 
   const handlers = createHandlers({ tg, store, config, getBotUsername: () => botUsername });
-  console.log(`[boot] Fonts-bot v3.3 online as @${botUsername} (${FONTS.length} styles loaded)`);
+  console.log(`[boot] Fonts-bot v4.0 online as @${botUsername} (${FONTS.length} styles loaded)`);
 
   const shutdown = (sig) => {
     if (!running) return;

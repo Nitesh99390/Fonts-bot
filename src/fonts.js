@@ -58,7 +58,6 @@ function mapKeycapDigits(ch) {
   return null;
 }
 
-// Uses zero-width separator (\u200B) inside words so letters never merge into flags AND never wrap mid-word
 function mapRegionalBlue(str, withKeycapDigits = false) {
   let out = "";
   for (const ch of str) {
@@ -128,8 +127,9 @@ function framed(prefix, innerFn, suffix) {
   };
 }
 
-// ── Smart Entity Preserver (keeps URLs, @mentions, and #hashtags clickable!) ──
+// ── Smart Entity Preserver + Partial *Highlight* Support ──
 const PRESERVE_RE = /(https?:\/\/\S+|t\.me\/\S+|@[a-zA-Z0-9_]{3,32}|#[a-zA-Z0-9_]+)/g;
+const STAR_HIGHLIGHT_RE = /\*([^*\n]+)\*/g;
 
 function applySmart(text, transformFn, preserveEntities = true) {
   if (!preserveEntities) return transformFn(text);
@@ -210,17 +210,18 @@ const UPSIDE = {
 const sansBold = (s) => mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec);
 const serifBold = (s) => mapOffset(s, 0x1d400, 0x1d41a, 0x1d7ce);
 const scriptBold = (s) => mapOffset(s, 0x1d4d0, 0x1d4ea);
+const scriptLight = (s) => mapOffset(s, 0x1d49c, 0x1d4b6, null, SCRIPT_OV);
 const sansBI = (s) => mapOffset(s, 0x1d63c, 0x1d656);
 const serifBI = (s) => mapOffset(s, 0x1d468, 0x1d482);
 const gothicBold = (s) => mapOffset(s, 0x1d56c, 0x1d586);
 const doubleStruck = (s) => mapOffset(s, 0x1d538, 0x1d552, 0x1d7d8, DOUBLE_OV);
 const monoType = (s) => mapOffset(s, 0x1d670, 0x1d68a, 0x1d7f6);
 
-// ── 64 Curated Font Styles across 4 Categories ──
+// ── 74 Curated Font Styles across 4 Categories ──
 const FONTS = [
   // Classic (16)
   { id: "script_bold",  cat: "classic", label: "Script",    name: "Script Bold",     fn: scriptBold },
-  { id: "script",       cat: "classic", label: "Script",    name: "Script Light",    fn: (s) => mapOffset(s, 0x1d49c, 0x1d4b6, null, SCRIPT_OV) },
+  { id: "script",       cat: "classic", label: "Script",    name: "Script Light",    fn: scriptLight },
   { id: "sans_bold",    cat: "classic", label: "Sans",      name: "Sans Bold",       fn: sansBold },
   { id: "sans_bi",      cat: "classic", label: "Sans",      name: "Sans Bold Ital",  fn: sansBI },
   { id: "sans_i",       cat: "classic", label: "Sans",      name: "Sans Italic",     fn: (s) => mapOffset(s, 0x1d608, 0x1d622) },
@@ -236,7 +237,7 @@ const FONTS = [
   { id: "tiny",         cat: "classic", label: "Tiny",      name: "Tiny Mini",       fn: (s) => mapTable(s, SUPERSCRIPT, false) },
   { id: "wide",         cat: "classic", label: "Wide",      name: "Aesthetic Wide",  fn: (s) => mapFullwidth(s) },
 
-  // Color & Emoji (12)
+  // Color & Emoji (17)
   { id: "special",      cat: "color",   label: "BLUE",      name: "Special Blue",    fn: (s) => mapRegionalBlue(s, false) },
   { id: "blue_keycap",  cat: "color",   label: "CAPS",      name: "Blue Keycaps",    fn: (s) => mapRegionalBlue(s, true) },
   { id: "emoji_mix",    cat: "color",   label: "ABO",       name: "Emoji Mix",       fn: (s) => mapEmojiMix(s) },
@@ -246,11 +247,16 @@ const FONTS = [
   { id: "neon_green",   cat: "color",   label: "Matrix",    name: "Matrix Green",    ...framed("\uD83D\uDFE2 ", monoType, " \uD83D\uDFE2") },
   { id: "rainbow",      cat: "color",   label: "Color",     name: "Rainbow Aura",    ...framed("\uD83C\uDF08 ", scriptBold, " \uD83C\uDF08") },
   { id: "gold_vip",     cat: "color",   label: "Gold",      name: "Gold VIP",        ...framed("\u2728\uD83D\uDC51 ", serifBold, " \uD83D\uDC51\u2728") },
-  { id: "purple_aura",  cat: "color",   label: "Purple",    name: "Purple Aura",     ...framed("\uD83D\uDD2E ", (s) => mapOffset(s, 0x1d49c, 0x1d4b6, null, SCRIPT_OV), " \uD83D\uDD2E") },
+  { id: "purple_aura",  cat: "color",   label: "Purple",    name: "Purple Aura",     ...framed("\uD83D\uDD2E ", scriptLight, " \uD83D\uDD2E") },
   { id: "cyber_pink",   cat: "color",   label: "Pink",      name: "Cyber Pink",      ...framed("\u26A1\uD83C\uDF38 ", sansBI, " \uD83C\uDF38\u26A1") },
   { id: "ruby_badge",   cat: "color",   label: "Ruby",      name: "Ruby Badge",      ...framed("\u2666\uFE0F ", doubleStruck, " \u2666\uFE0F") },
+  { id: "check_badge",  cat: "color",   label: "Verified",  name: "Verified Badge",  ...framed("\u2705 ", sansBold, "") },
+  { id: "alert_badge",  cat: "color",   label: "Alert",     name: "Breaking Alert",  ...framed("\uD83D\uDEA8 ", (s) => sansBold(s.toUpperCase()), " \uD83D\uDEA8") },
+  { id: "ribbon_cute",  cat: "color",   label: "Ribbon",    name: "Emoji Ribbon",    ...framed("\u2728\uD83C\uDF80 ", serifBI, " \uD83C\uDF80\u2728") },
+  { id: "music_vibe",   cat: "color",   label: "Music",     name: "Music Vibe",      ...framed("\uD83C\uDFB5 ", scriptBold, " \uD83C\uDFB6") },
+  { id: "toxic_skull",  cat: "color",   label: "Skull",     name: "Dark Skull",      ...framed("\u2620\uFE0F ", gothicBold, " \u2620\uFE0F") },
 
-  // Fancy & Aesthetic (18)
+  // Fancy & Aesthetic (20)
   { id: "circle",       cat: "fancy",   label: "CIRCLE",    name: "Circle Outline",  fn: (s) => mapOffset(s, 0x24b6, 0x24d0) },
   { id: "circle_dark",  cat: "fancy",   label: "CIRCLE",    name: "Circle Dark",     fn: (s) => mapUpperBlock(s, 0x1f150) },
   { id: "square",       cat: "fancy",   label: "SQUARE",    name: "Square Outline",  fn: (s) => mapUpperBlock(s, 0x1f130) },
@@ -261,6 +267,8 @@ const FONTS = [
   { id: "runes",        cat: "fancy",   label: "Runes",     name: "Runes",           fn: (s) => mapTable(s, RUNES, true) },
   { id: "cute",         cat: "fancy",   label: "Cute",      name: "Cute Swirl",      fn: (s) => mapTable(s, CUTE, true) },
   { id: "greek",        cat: "fancy",   label: "Greek",     name: "Greek Chic",      fn: (s) => mapTable(s, GREEK_CHIC, true) },
+  { id: "vapor",        cat: "fancy",   label: "Vapor",     name: "Vaporwave Box",   ...framed("\u300E", mapFullwidth, "\u300F") },
+  { id: "glitch_lite",  cat: "fancy",   label: "Glitch",    name: "Glitch Lite",     fn: (s) => addCombining(s, "\u0334") },
   { id: "stop",         cat: "fancy",   label: "Stop",      name: "Stop Sign",       fn: (s) => addCombining(s, "\u20E0") },
   { id: "frozen",       cat: "fancy",   label: "Frozen",    name: "Frozen",          fn: (s) => [...s].map((c) => (/\s/.test(c) ? c : c + "\u26B2")).join("") },
   { id: "clouds",       cat: "fancy",   label: "Clouds",    name: "Clouds",          fn: (s) => addCombining(s, "\u035C") },
@@ -270,7 +278,10 @@ const FONTS = [
   { id: "strike",       cat: "fancy",   label: "Strike",    name: "Strikethrough",   fn: (s) => addCombining(s, "\u0336") },
   { id: "upside",       cat: "fancy",   label: "Flip",      name: "Upside Down",     fn: (s) => [...s].reverse().map((c) => UPSIDE[c] ?? c).join("") },
 
-  // Bio & Decorative Frames (18)
+  // Bio & Decorative Frames (21)
+  { id: "gaming_pro",   cat: "bio",     label: "Gamer",     name: "Pro Gamer",       ...framed("\u0F3A\u0F12 ", serifBold, " \u0F12\u0F3B") },
+  { id: "arrow_tag",    cat: "bio",     label: "Arrow",     name: "Arrow Tag",       ...framed("\u27A4 ", sansBold, " \u25C4") },
+  { id: "code_tag",     cat: "bio",     label: "Dev",       name: "Dev Tag",         ...framed("\u27E8 ", monoType, " \u27E9") },
   { id: "sparkle",      cat: "bio",     label: "Sparkle",   name: "Sparkle Frame",   ...framed("\u2728 ", serifBold, " \u2728") },
   { id: "brackets",     cat: "bio",     label: "Box",       name: "Bracket Frame",   ...framed("\u300E ", sansBold, " \u300F") },
   { id: "royal",        cat: "bio",     label: "Royal",     name: "Royal Wings",     ...framed("\u0F3A ", scriptBold, " \u0F3B") },
@@ -301,11 +312,65 @@ const CATEGORIES = [
 
 const FONT_MAP = new Map(FONTS.map((f) => [f.id, f]));
 
-function renderFont(font, text, preserveEntities = true) {
+function renderRawFont(font, text, preserveEntities = true) {
   if (font.innerFn) {
     return `${font.prefix}${applySmart(text, font.innerFn, preserveEntities)}${font.suffix}`;
   }
   return applySmart(text, font.fn, preserveEntities);
+}
+
+/**
+ * Smart renderer:
+ * - If text contains *highlighted* segments (e.g., "Kal *party* hai"), styles ONLY the starred words!
+ * - Otherwise styles the full text while preserving URLs, @mentions, and #hashtags.
+ */
+function renderFont(font, text, preserveEntities = true) {
+  const input = String(text);
+  if (STAR_HIGHLIGHT_RE.test(input)) {
+    STAR_HIGHLIGHT_RE.lastIndex = 0;
+    return input.replace(STAR_HIGHLIGHT_RE, (_, inner) => renderRawFont(font, inner, preserveEntities));
+  }
+  return renderRawFont(font, input, preserveEntities);
+}
+
+function buildStyleCombos(text, preserveEntities = true) {
+  const clean = String(text || "Hello World").trim();
+  const words = clean.split(/\s+/);
+  const first = words[0] || clean;
+  const rest = words.slice(1).join(" ");
+
+  return [
+    {
+      name: "Blue Header + Script",
+      styled: rest
+        ? `${renderRawFont(FONT_MAP.get("special"), first, preserveEntities)}  ${renderRawFont(FONT_MAP.get("script_bold"), rest, preserveEntities)}`
+        : renderRawFont(FONT_MAP.get("special"), first, preserveEntities),
+    },
+    {
+      name: "VIP Crown + Small Caps",
+      styled: rest
+        ? `\uD83D\uDC51 ${renderRawFont(FONT_MAP.get("serif_bold"), first, preserveEntities)} \u2022 ${renderRawFont(FONT_MAP.get("small_caps"), rest, preserveEntities)}`
+        : `\uD83D\uDC51 ${renderRawFont(FONT_MAP.get("serif_bold"), first, preserveEntities)} \uD83D\uDC51`,
+    },
+    {
+      name: "Breaking News Banner",
+      styled: `\uD83D\uDEA8 ${renderRawFont(FONT_MAP.get("sans_bold"), first.toUpperCase(), preserveEntities)}${rest ? ` \u2014 ${renderRawFont(FONT_MAP.get("serif_bi"), rest, preserveEntities)}` : ""}`,
+    },
+    {
+      name: "Verified Pro Tag",
+      styled: `\u2705 ${renderRawFont(FONT_MAP.get("sans_bold"), first, preserveEntities)}${rest ? ` | ${renderRawFont(FONT_MAP.get("mono"), rest, preserveEntities)}` : ""}`,
+    },
+    {
+      name: "Neon Fire Combo",
+      styled: `\uD83D\uDD25 ${renderRawFont(FONT_MAP.get("gothic_bold"), first, preserveEntities)}${rest ? ` \u2728 ${renderRawFont(FONT_MAP.get("sans_bi"), rest, preserveEntities)}` : ""} \uD83D\uDD25`,
+    },
+    {
+      name: "Emoji Mix + Rainbow",
+      styled: rest
+        ? `${renderRawFont(FONT_MAP.get("emoji_mix"), first, preserveEntities)}  \uD83C\uDF08 ${renderRawFont(FONT_MAP.get("script_bold"), rest, preserveEntities)}`
+        : renderRawFont(FONT_MAP.get("emoji_mix"), first, preserveEntities),
+    },
+  ];
 }
 
 function getFontsByCategory(cat = "all") {
@@ -328,6 +393,7 @@ module.exports = {
   CATEGORIES,
   applySmart,
   renderFont,
+  buildStyleCombos,
   getFontsByCategory,
   searchFonts,
 };

@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Fonts-bot • Clean Copy Studio</title>
+  <title>Fonts-bot v4.0 • Clean Copy Studio</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #0f1117);
       --card: var(--tg-theme-secondary-bg-color, #181c26);
       --text: var(--tg-theme-text-color, #f4f6fb);
-      --hint: var(--tg-theme-hint-color, #94a3b8);
-      --accent: var(--tg-theme-button-color, #3b82f6);
+      --hint: var(--tg-theme-hint-color, #64748b);
+      --accent: var(--tg-theme-button-color, #2563eb);
       --blue: #2563eb;
       --green: #16a34a;
       --red: #dc2626;
       --purple: #7c3aed;
-      --border: rgba(255, 255, 255, 0.08);
+      --border: rgba(128, 128, 128, 0.22);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      padding: 12px 12px 28px;
+      padding: 10px 10px 28px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -31,27 +31,30 @@
       top: 0;
       z-index: 20;
       background: var(--bg);
-      padding-bottom: 10px;
+      padding-bottom: 8px;
     }
     .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 8px;
     }
     .brand {
       font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
+      font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+    }
+    .controls {
+      display: flex;
+      gap: 5px;
     }
     .pill-toggle {
       font-size: 11px;
-      font-weight: 600;
-      padding: 5px 10px;
+      font-weight: 700;
+      padding: 5px 9px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--card);
@@ -59,135 +62,141 @@
       cursor: pointer;
     }
     .pill-toggle.on {
-      background: rgba(22, 163, 74, 0.22);
-      border-color: rgba(22, 163, 74, 0.55);
-      color: #86efac;
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+    .pill-toggle.grid-on {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .input-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
     }
     .input-wrap {
       position: relative;
-      margin-bottom: 10px;
+      flex: 1;
     }
     .input-wrap input {
       width: 100%;
-      padding: 11px 38px 11px 14px;
-      border-radius: 14px;
+      padding: 10px 32px 10px 12px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      font-size: 15px;
+      font-size: 14px;
       outline: none;
     }
-    .input-wrap input:focus {
-      border-color: var(--accent);
-    }
+    .input-wrap input:focus { border-color: var(--accent); }
     .clear-btn {
       position: absolute;
-      right: 10px;
+      right: 6px;
       top: 50%;
       transform: translateY(-50%);
       border: none;
       background: transparent;
       color: var(--hint);
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
       padding: 4px;
     }
     .tabs {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       overflow-x: auto;
       scrollbar-width: none;
-      padding-bottom: 2px;
     }
     .tabs::-webkit-scrollbar { display: none; }
     .tab {
       flex: 0 0 auto;
-      padding: 7px 13px;
-      border-radius: 12px;
+      padding: 6px 11px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 700;
       cursor: pointer;
-      transition: transform 0.1s ease;
     }
-    .tab:active { transform: scale(0.96); }
-    .tab.active {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #fff;
-    }
+    .tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
     .tab.tab-color.active { background: var(--red); border-color: var(--red); }
     .tab.tab-fav.active { background: var(--green); border-color: var(--green); }
     .tab.tab-fancy.active { background: var(--purple); border-color: var(--purple); }
     .hint-line {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--hint);
-      margin: 4px 2px 10px;
+      margin: 4px 2px 8px;
     }
     .list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+    .list.two-col {
+      grid-template-columns: 1fr 1fr;
     }
     .card {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 12px 14px;
-      border-radius: 14px;
+      gap: 6px;
+      padding: 10px 11px;
+      border-radius: 13px;
       border: 1px solid var(--border);
       background: var(--card);
       cursor: pointer;
-      transition: transform 0.08s ease, border-color 0.12s ease;
+      min-width: 0;
+      transition: transform 0.08s ease;
     }
-    .card:active { transform: scale(0.985); }
-    .card.c-blue { border-left: 4px solid var(--blue); background: linear-gradient(90deg, rgba(37,99,235,0.14), var(--card) 55%); }
-    .card.c-green { border-left: 4px solid var(--green); background: linear-gradient(90deg, rgba(22,163,74,0.14), var(--card) 55%); }
-    .card.c-red { border-left: 4px solid var(--red); background: linear-gradient(90deg, rgba(220,38,38,0.14), var(--card) 55%); }
+    .card:active { transform: scale(0.97); }
+    .card.c-blue { border-left: 4px solid var(--blue); background: linear-gradient(90deg, rgba(37,99,235,0.13), var(--card) 58%); }
+    .card.c-green { border-left: 4px solid var(--green); background: linear-gradient(90deg, rgba(22,163,74,0.13), var(--card) 58%); }
+    .card.c-red { border-left: 4px solid var(--red); background: linear-gradient(90deg, rgba(220,38,38,0.13), var(--card) 58%); }
     .card-body { min-width: 0; flex: 1; }
     .styled-text {
-      font-size: 16px;
-      line-height: 1.35;
+      font-size: 14.5px;
+      line-height: 1.3;
       word-break: break-word;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
+    .list.two-col .styled-text { font-size: 13px; }
     .meta {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--hint);
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .star-btn {
       flex: 0 0 auto;
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(128, 128, 128, 0.08);
       color: var(--hint);
-      font-size: 16px;
+      font-size: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
     .star-btn.pinned {
-      background: rgba(22, 163, 74, 0.2);
-      border-color: rgba(22, 163, 74, 0.5);
-      color: #fde047;
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #fef08a;
     }
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 24px;
+      bottom: 22px;
       transform: translateX(-50%) translateY(20px);
       background: #16a34a;
       color: #fff;
-      padding: 10px 18px;
+      padding: 9px 16px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 700;
@@ -197,50 +206,49 @@
       z-index: 99;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
   <div class="header">
     <div class="top-bar">
-      <div class="brand">✨ Clean Copy Studio</div>
-      <button id="autoCloseBtn" class="pill-toggle on" type="button">⚡ Auto-Close: ON</button>
+      <div class="brand">✨ Fonts Studio v4</div>
+      <div class="controls">
+        <button id="gridBtn" class="pill-toggle grid-on" type="button">▦ 2-Col</button>
+        <button id="autoCloseBtn" class="pill-toggle on" type="button">⚡ Auto-Close</button>
+      </div>
     </div>
-    <div class="input-wrap">
-      <input id="textInput" type="text" placeholder="Type text here..." autocomplete="off" />
-      <button id="clearBtn" class="clear-btn" type="button" aria-label="Clear">✕</button>
+    <div class="input-row">
+      <div class="input-wrap">
+        <input id="textInput" type="text" placeholder="Type text (use *word* to highlight)..." autocomplete="off" />
+        <button id="clearBtn" class="clear-btn" type="button" aria-label="Clear">✕</button>
+      </div>
     </div>
     <div id="tabs" class="tabs"></div>
   </div>
-  <div class="hint-line">Tap any style to copy cleanly (zero <b>via @bot</b> tag) &amp; return to chat.</div>
-  <div id="list" class="list"></div>
+  <div class="hint-line">1-tap any card to copy cleanly (zero <b>via @bot</b>) • Wrap <b>*word*</b> for partial highlight.</div>
+  <div id="list" class="list two-col"></div>
   <div id="toast" class="toast">✅ Copied! Paste in chat</div>
 
   <script>
     const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-    }
+    if (tg) tg.ready();
 
-    // ── Font Engine (Synced 1:1 with src/fonts.js — 64 Styles) ──
-    function mapOffset(str, upperStart, lowerStart, digitStart = null, overrides = {}) {
+    function mapOffset(str, u, l, d = null, ov = {}) {
       let out = "";
       for (const ch of str) {
-        if (overrides[ch]) { out += overrides[ch]; continue; }
-        const code = ch.codePointAt(0);
-        if (upperStart !== null && code >= 65 && code <= 90) out += String.fromCodePoint(upperStart + (code - 65));
-        else if (lowerStart !== null && code >= 97 && code <= 122) out += String.fromCodePoint(lowerStart + (code - 97));
-        else if (digitStart !== null && code >= 48 && code <= 57) out += String.fromCodePoint(digitStart + (code - 48));
+        if (ov[ch]) { out += ov[ch]; continue; }
+        const c = ch.codePointAt(0);
+        if (u !== null && c >= 65 && c <= 90) out += String.fromCodePoint(u + (c - 65));
+        else if (l !== null && c >= 97 && c <= 122) out += String.fromCodePoint(l + (c - 97));
+        else if (d !== null && c >= 48 && c <= 57) out += String.fromCodePoint(d + (c - 48));
         else out += ch;
       }
       return out;
     }
-    function mapTable(str, table, lower = false) {
+    function mapTable(str, t, lower = false) {
       let out = "";
-      for (const ch of str) out += table[lower ? ch.toLowerCase() : ch] ?? ch;
+      for (const ch of str) out += t[lower ? ch.toLowerCase() : ch] ?? ch;
       return out;
     }
     function mapFullwidth(str) {
@@ -261,18 +269,18 @@
       }
       return out;
     }
-    function mapRegionalBlue(str, withKeycapDigits = false) {
+    function mapRegionalBlue(str, withDigits = false) {
       let out = "";
       for (const ch of str) {
         const c = ch.toUpperCase().codePointAt(0);
         if (c >= 65 && c <= 90) out += String.fromCodePoint(0x1f1e6 + (c - 65)) + "\u200B";
-        else if (withKeycapDigits && c >= 48 && c <= 57) out += ch + "\uFE0F\u20E3";
+        else if (withDigits && c >= 48 && c <= 57) out += ch + "\uFE0F\u20E3";
         else if (ch === " ") out += "  ";
         else out += ch;
       }
       return out.trim();
     }
-    const EMOJI_MAP = { A: "🅰️", B: "🅱️", O: "🅾️", P: "🅿️", I: "ℹ️", M: "Ⓜ️", X: "❌", "!": "❗", "?": "❓" };
+    const EMOJI_MAP = { A:"🅰️", B:"🅱️", O:"🅾️", P:"🅿️", I:"ℹ️", M:"Ⓜ️", X:"❌", "!":"❗", "?":"❓" };
     function mapEmojiMix(str) {
       let out = "";
       for (const ch of str) {
@@ -293,6 +301,7 @@
       return out;
     }
     const PRESERVE_RE = /(https?:\/\/\S+|t\.me\/\S+|@[a-zA-Z0-9_]{3,32}|#[a-zA-Z0-9_]+)/g;
+    const STAR_RE = /\*([^*\n]+)\*/g;
     function applySmart(text, fn, preserve = true) {
       if (!preserve) return fn(text);
       const parts = String(text).split(PRESERVE_RE);
@@ -303,9 +312,9 @@
       return { fn: (s) => `${prefix}${innerFn(s)}${suffix}`, prefix, innerFn, suffix };
     }
 
-    const SCRIPT_OV = { B: "\u212C", E: "\u2130", F: "\u2131", H: "\u210B", I: "\u2110", L: "\u2112", M: "\u2133", R: "\u211B", e: "\u212F", g: "\u210A", o: "\u2134" };
-    const FRAKTUR_OV = { C: "\u212D", H: "\u210C", I: "\u2111", R: "\u211C", Z: "\u2128" };
-    const DOUBLE_OV = { C: "\u2102", H: "\u210D", N: "\u2115", P: "\u2119", Q: "\u211A", R: "\u211D", Z: "\u2124" };
+    const SCRIPT_OV = { B:"\u212C",E:"\u2130",F:"\u2131",H:"\u210B",I:"\u2110",L:"\u2112",M:"\u2133",R:"\u211B",e:"\u212F",g:"\u210A",o:"\u2134" };
+    const FRAKTUR_OV = { C:"\u212D",H:"\u210C",I:"\u2111",R:"\u211C",Z:"\u2128" };
+    const DOUBLE_OV = { C:"\u2102",H:"\u210D",N:"\u2115",P:"\u2119",Q:"\u211A",R:"\u211D",Z:"\u2124" };
     const SMALL_CAPS = { a:"ᴀ",b:"ʙ",c:"ᴄ",d:"ᴅ",e:"ᴇ",f:"ꜰ",g:"ɢ",h:"ʜ",i:"ɪ",j:"ᴊ",k:"ᴋ",l:"ʟ",m:"ᴍ",n:"ɴ",o:"ᴏ",p:"ᴘ",q:"ǫ",r:"ʀ",s:"ꜱ",t:"ᴛ",u:"ᴜ",v:"ᴠ",w:"ᴡ",x:"x",y:"ʏ",z:"ᴢ" };
     const SUPERSCRIPT = { a:"ᵃ",b:"ᵇ",c:"ᶜ",d:"ᵈ",e:"ᵉ",f:"ᶠ",g:"ᵍ",h:"ʰ",i:"ⁱ",j:"ʲ",k:"ᵏ",l:"ˡ",m:"ᵐ",n:"ⁿ",o:"ᵒ",p:"ᵖ",q:"ᵠ",r:"ʳ",s:"ˢ",t:"ᵗ",u:"ᵘ",v:"ᵛ",w:"ʷ",x:"ˣ",y:"ʸ",z:"ᶻ",A:"ᴬ",B:"ᴮ",C:"ᶜ",D:"ᴰ",E:"ᴱ",F:"ᶠ",G:"ᴳ",H:"ᴴ",I:"ᴵ",J:"ᴶ",K:"ᴷ",L:"ᴸ",M:"ᴹ",N:"ᴺ",O:"ᴼ",P:"ᴾ",Q:"ᵠ",R:"ᴿ",S:"ˢ",T:"ᵀ",U:"ᵁ",V:"ⱽ",W:"ᵂ",X:"ˣ",Y:"ʸ",Z:"ᶻ",0:"⁰",1:"¹",2:"²",3:"³",4:"⁴",5:"⁵",6:"⁶",7:"⁷",8:"⁸",9:"⁹" };
     const ANDALUSIA = { a:"α",b:"в",c:"¢",d:"∂",e:"є",f:"ƒ",g:"g",h:"н",i:"ι",j:"נ",k:"к",l:"ℓ",m:"м",n:"η",o:"σ",p:"ρ",q:"q",r:"я",s:"ѕ",t:"т",u:"υ",v:"ν",w:"ω",x:"χ",y:"у",z:"z" };
@@ -320,6 +329,7 @@
     const sansBold = (s) => mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec);
     const serifBold = (s) => mapOffset(s, 0x1d400, 0x1d41a, 0x1d7ce);
     const scriptBold = (s) => mapOffset(s, 0x1d4d0, 0x1d4ea);
+    const scriptLight = (s) => mapOffset(s, 0x1d49c, 0x1d4b6, null, SCRIPT_OV);
     const sansBI = (s) => mapOffset(s, 0x1d63c, 0x1d656);
     const serifBI = (s) => mapOffset(s, 0x1d468, 0x1d482);
     const gothicBold = (s) => mapOffset(s, 0x1d56c, 0x1d586);
@@ -328,7 +338,7 @@
 
     const FONTS = [
       { id:"script_bold", cat:"classic", name:"Script Bold", fn:scriptBold },
-      { id:"script", cat:"classic", name:"Script Light", fn:(s)=>mapOffset(s,0x1d49c,0x1d4b6,null,SCRIPT_OV) },
+      { id:"script", cat:"classic", name:"Script Light", fn:scriptLight },
       { id:"sans_bold", cat:"classic", name:"Sans Bold", fn:sansBold },
       { id:"sans_bi", cat:"classic", name:"Sans Bold Ital", fn:sansBI },
       { id:"sans_i", cat:"classic", name:"Sans Italic", fn:(s)=>mapOffset(s,0x1d608,0x1d622) },
@@ -342,20 +352,25 @@
       { id:"mono", cat:"classic", name:"Typewriter", fn:monoType },
       { id:"small_caps", cat:"classic", name:"Small Caps", fn:(s)=>mapTable(s,SMALL_CAPS,true) },
       { id:"tiny", cat:"classic", name:"Tiny Mini", fn:(s)=>mapTable(s,SUPERSCRIPT,false) },
-      { id:"wide", cat:"classic", name:"Aesthetic Wide", fn:(s)=>mapFullwidth(s) },
+      { id:"wide", cat:"classic", name:"Aesthetic Wide", fn:mapFullwidth },
 
       { id:"special", cat:"color", name:"Special Blue", fn:(s)=>mapRegionalBlue(s,false) },
       { id:"blue_keycap", cat:"color", name:"Blue Keycaps", fn:(s)=>mapRegionalBlue(s,true) },
-      { id:"emoji_mix", cat:"color", name:"Emoji Mix", fn:(s)=>mapEmojiMix(s) },
+      { id:"emoji_mix", cat:"color", name:"Emoji Mix", fn:mapEmojiMix },
       { id:"square_dark", cat:"color", name:"Square Color", fn:(s)=>mapUpperBlock(s,0x1f170) },
       { id:"neon_red", cat:"color", name:"Red Neon", ...framed("🔴 ", sansBold, " 🔴") },
       { id:"neon_blue", cat:"color", name:"Blue Glow", ...framed("💙 ", serifBI, " 💙") },
       { id:"neon_green", cat:"color", name:"Matrix Green", ...framed("🟢 ", monoType, " 🟢") },
       { id:"rainbow", cat:"color", name:"Rainbow Aura", ...framed("🌈 ", scriptBold, " 🌈") },
       { id:"gold_vip", cat:"color", name:"Gold VIP", ...framed("✨👑 ", serifBold, " 👑✨") },
-      { id:"purple_aura", cat:"color", name:"Purple Aura", ...framed("🔮 ", (s)=>mapOffset(s,0x1d49c,0x1d4b6,null,SCRIPT_OV), " 🔮") },
+      { id:"purple_aura", cat:"color", name:"Purple Aura", ...framed("🔮 ", scriptLight, " 🔮") },
       { id:"cyber_pink", cat:"color", name:"Cyber Pink", ...framed("⚡🌸 ", sansBI, " 🌸⚡") },
       { id:"ruby_badge", cat:"color", name:"Ruby Badge", ...framed("♦️ ", doubleStruck, " ♦️") },
+      { id:"check_badge", cat:"color", name:"Verified Badge", ...framed("✅ ", sansBold, "") },
+      { id:"alert_badge", cat:"color", name:"Breaking Alert", ...framed("🚨 ", (s)=>sansBold(s.toUpperCase()), " 🚨") },
+      { id:"ribbon_cute", cat:"color", name:"Emoji Ribbon", ...framed("✨🎀 ", serifBI, " 🎀✨") },
+      { id:"music_vibe", cat:"color", name:"Music Vibe", ...framed("🎵 ", scriptBold, " 🎶") },
+      { id:"toxic_skull", cat:"color", name:"Dark Skull", ...framed("☠️ ", gothicBold, " ☠️") },
 
       { id:"circle", cat:"fancy", name:"Circle Outline", fn:(s)=>mapOffset(s,0x24b6,0x24d0) },
       { id:"circle_dark", cat:"fancy", name:"Circle Dark", fn:(s)=>mapUpperBlock(s,0x1f150) },
@@ -367,6 +382,8 @@
       { id:"runes", cat:"fancy", name:"Runes", fn:(s)=>mapTable(s,RUNES,true) },
       { id:"cute", cat:"fancy", name:"Cute Swirl", fn:(s)=>mapTable(s,CUTE,true) },
       { id:"greek", cat:"fancy", name:"Greek Chic", fn:(s)=>mapTable(s,GREEK_CHIC,true) },
+      { id:"vapor", cat:"fancy", name:"Vaporwave Box", ...framed("『", mapFullwidth, "』") },
+      { id:"glitch_lite", cat:"fancy", name:"Glitch Lite", fn:(s)=>addCombining(s,"\u0334") },
       { id:"stop", cat:"fancy", name:"Stop Sign", fn:(s)=>addCombining(s,"\u20E0") },
       { id:"frozen", cat:"fancy", name:"Frozen", fn:(s)=>[...s].map(c=>/\s/.test(c)?c:c+"\u26B2").join("") },
       { id:"clouds", cat:"fancy", name:"Clouds", fn:(s)=>addCombining(s,"\u035C") },
@@ -376,6 +393,9 @@
       { id:"strike", cat:"fancy", name:"Strikethrough", fn:(s)=>addCombining(s,"\u0336") },
       { id:"upside", cat:"fancy", name:"Upside Down", fn:(s)=>[...s].reverse().map(c=>UPSIDE[c]??c).join("") },
 
+      { id:"gaming_pro", cat:"bio", name:"Pro Gamer", ...framed("༺༒ ", serifBold, " ༒༻") },
+      { id:"arrow_tag", cat:"bio", name:"Arrow Tag", ...framed("➤ ", sansBold, " ◄") },
+      { id:"code_tag", cat:"bio", name:"Dev Tag", ...framed("⟨ ", monoType, " ⟩") },
       { id:"sparkle", cat:"bio", name:"Sparkle Frame", ...framed("✨ ", serifBold, " ✨") },
       { id:"brackets", cat:"bio", name:"Bracket Frame", ...framed("『 ", sansBold, " 』") },
       { id:"royal", cat:"bio", name:"Royal Wings", ...framed("༺ ", scriptBold, " ༻") },
@@ -396,12 +416,19 @@
       { id:"bio_spaced", cat:"bio", name:"Spaced Caps", fn:(s)=>[...s.toUpperCase()].join(" ") },
     ];
 
-    function renderFont(font, text, preserve = true) {
+    function renderRaw(font, text, preserve = true) {
       if (font.innerFn) return `${font.prefix}${applySmart(text, font.innerFn, preserve)}${font.suffix}`;
       return applySmart(text, font.fn, preserve);
     }
+    function renderFont(font, text, preserve = true) {
+      const input = String(text);
+      if (STAR_RE.test(input)) {
+        STAR_RE.lastIndex = 0;
+        return input.replace(STAR_RE, (_, inner) => renderRaw(font, inner, preserve));
+      }
+      return renderRaw(font, input, preserve);
+    }
 
-    // ── State & URL Params ──
     const params = new URLSearchParams(window.location.search);
     const initialText = params.get("t") || "";
     const preserveLinks = params.get("p") !== "0";
@@ -414,6 +441,7 @@
 
     let activeCat = ["all", "fav", "color", "classic", "fancy", "bio"].includes(urlCat) ? urlCat : "all";
     let autoClose = localStorage.getItem("fonts_bot_autoclose") !== "0";
+    let twoCol = localStorage.getItem("fonts_bot_twocol") !== "0";
 
     const TABS = [
       { id: "all", label: "All", cls: "" },
@@ -430,27 +458,34 @@
     const listEl = document.getElementById("list");
     const toastEl = document.getElementById("toast");
     const autoCloseBtn = document.getElementById("autoCloseBtn");
+    const gridBtn = document.getElementById("gridBtn");
 
     inputEl.value = initialText;
-    updateAutoCloseUI();
+    updateTogglesUI();
 
-    function updateAutoCloseUI() {
+    function updateTogglesUI() {
       autoCloseBtn.classList.toggle("on", autoClose);
-      autoCloseBtn.textContent = autoClose ? "⚡ Auto-Close: ON" : "⚡ Auto-Close: OFF";
+      autoCloseBtn.textContent = autoClose ? "⚡ Auto-Close" : "⚡ Stay Open";
+      gridBtn.classList.toggle("grid-on", twoCol);
+      gridBtn.textContent = twoCol ? "▦ 2-Col" : "☰ 1-Col";
+      listEl.classList.toggle("two-col", twoCol);
     }
 
     autoCloseBtn.addEventListener("click", () => {
       autoClose = !autoClose;
       localStorage.setItem("fonts_bot_autoclose", autoClose ? "1" : "0");
-      updateAutoCloseUI();
+      updateTogglesUI();
     });
-
+    gridBtn.addEventListener("click", () => {
+      twoCol = !twoCol;
+      localStorage.setItem("fonts_bot_twocol", twoCol ? "1" : "0");
+      updateTogglesUI();
+    });
     clearBtn.addEventListener("click", () => {
       inputEl.value = "";
       inputEl.focus();
       renderList();
     });
-
     inputEl.addEventListener("input", renderList);
 
     function saveFavs() {
@@ -458,7 +493,6 @@
     }
 
     function copyText(text) {
-      let ok = false;
       try {
         const ta = document.createElement("textarea");
         ta.value = text;
@@ -468,14 +502,10 @@
         document.body.appendChild(ta);
         ta.select();
         ta.setSelectionRange(0, text.length);
-        ok = document.execCommand("copy");
+        document.execCommand("copy");
         document.body.removeChild(ta);
       } catch {}
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(text).catch(() => {});
-        ok = true;
-      }
-      return ok;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(() => {});
     }
 
     let toastTimer = null;
@@ -536,7 +566,7 @@
 
         const meta = document.createElement("div");
         meta.className = "meta";
-        meta.textContent = isFav ? `⭐ Pinned • ${font.name}` : font.name;
+        meta.textContent = isFav ? `⭐ ${font.name}` : font.name;
 
         body.appendChild(textDiv);
         body.appendChild(meta);
@@ -559,9 +589,7 @@
           copyText(styled);
           tg?.HapticFeedback?.notificationOccurred?.("success");
           showToast("✅ Copied! Paste in chat");
-          if (autoClose && tg?.close) {
-            setTimeout(() => tg.close(), 160);
-          }
+          if (autoClose && tg?.close) setTimeout(() => tg.close(), 150);
         });
 
         card.appendChild(body);
