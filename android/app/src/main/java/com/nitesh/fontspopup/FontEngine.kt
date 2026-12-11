@@ -23,7 +23,7 @@ object FontEngine {
     ): String {
         val sb = StringBuilder(str.length * 2)
         for (ch in str) {
-            overrides[ch]?.let { sb.append(it); continue }
+            val ov = overrides[ch]; if (ov != null) { sb.append(ov); continue }
             val code = ch.code
             when {
                 upperStart != null && code in 65..90 -> sb.append(cp(upperStart + (code - 65)))
@@ -96,7 +96,7 @@ object FontEngine {
         val sb = StringBuilder(str.length * 3)
         for (ch in str) {
             val up = ch.uppercaseChar()
-            EMOJI_MAP[up]?.let { sb.append(it); continue }
+            val em = EMOJI_MAP[up]; if (em != null) { sb.append(em); continue }
             if (ch.code in 48..57) {
                 sb.append(ch).append("\uFE0F\u20E3")
                 continue
