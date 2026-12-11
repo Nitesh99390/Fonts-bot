@@ -27,6 +27,8 @@ function loadConfig() {
   const defaultSample = (process.env.DEFAULT_SAMPLE || "Hello World").trim().slice(0, 60);
   const rawMiniApp = (process.env.MINI_APP_URL ?? "https://nitesh99390.github.io/Fonts-bot/").trim();
   const miniAppUrl = rawMiniApp.toLowerCase() === "off" ? "" : rawMiniApp;
+  const webHost = (process.env.WEB_HOST || "127.0.0.1").trim();
+  const webPort = Math.max(0, Math.min(65535, Number(process.env.WEB_PORT ?? 3090)));
 
   return {
     rootDir: ROOT_DIR,
@@ -37,6 +39,8 @@ function loadConfig() {
     maxFavorites,
     defaultSample,
     miniAppUrl,
+    webHost,
+    webPort,
   };
 }
 

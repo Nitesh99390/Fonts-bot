@@ -6,6 +6,7 @@ const { FONTS } = require("./fonts");
 const { UserStore } = require("./store");
 const { TelegramClient } = require("./telegram");
 const { createHandlers } = require("./handlers");
+const { startMiniAppServer } = require("./server");
 
 async function main() {
   const config = loadConfig();
@@ -18,29 +19,45 @@ async function main() {
   const store = new UserStore(config.storeFile, config.maxFavorites);
   let botUsername = "";
   let running = true;
+  let webServer = null;
+
+  if (config.webPort > 0) {
+    try {
+      const started = await startMiniAppServer({
+        rootDir: config.rootDir,
+        host: config.webHost,
+        port: config.webPort,
+      });
+      webServer = started.server;
+      console.log(`[web] Clean Copy Mini App server listening on http://${started.host}:${started.port}`);
+    } catch (err) {
+      console.error("[web] failed to start Mini App server:", err.message);
+    }
+  }
 
   const me = await tg.call("getMe");
   botUsername = me.username || "";
 
   await tg.call("setMyCommands", {
     commands: [
-      { command: "start", description: "Open 3-column smart font picker" },
+      { command: "start", description: "Open 3-column colorful font picker" },
       { command: "fav", description: "Pin favorite styles to top of inline mode" },
       { command: "bio", description: "Generate stylish Bio & Gamer names" },
-      { command: "settings", description: "Smart link & @mention protection" },
+      { command: "settings", description: "Colorful grid & smart link protection" },
       { command: "stats", description: "View your top styles & bot stats" },
       { command: "reset", description: "Clear your favorite fonts" },
     ],
   }).catch(() => {});
 
   const handlers = createHandlers({ tg, store, config, getBotUsername: () => botUsername });
-  console.log(`[boot] Fonts-bot v3.0 online as @${botUsername} (${FONTS.length} styles loaded)`);
+  console.log(`[boot] Fonts-bot v3.3 online as @${botUsername} (${FONTS.length} styles loaded)`);
 
   const shutdown = (sig) => {
     if (!running) return;
     running = false;
     console.log(`[shutdown] received ${sig}, flushing store...`);
     store.flush();
+    if (webServer) webServer.close();
     process.exit(0);
   };
   process.on("SIGINT", () => shutdown("SIGINT"));

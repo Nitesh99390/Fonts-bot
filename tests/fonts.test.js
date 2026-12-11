@@ -10,6 +10,7 @@ const { FONTS, FONT_MAP, CATEGORIES, renderFont, getFontsByCategory, searchFonts
 const { UserStore } = require("../src/store");
 const { orderedFontsFor, buildMiniAppUrl } = require("../src/handlers");
 const { buildFontGridKeyboard, buildResultKeyboard, buildSettingsKeyboard } = require("../src/keyboards");
+const { startMiniAppServer } = require("../src/server");
 
 test("all 64 fonts have unique IDs and transform text cleanly", () => {
   assert.equal(FONTS.length, 64);
@@ -80,8 +81,8 @@ test("UserStore pins favorites first, then auto-learned most-used styles", () =>
   }
 });
 
-test("buildMiniAppUrl builds clean inline Web App URL and docs/index.html exists", () => {
-  const url = buildMiniAppUrl("https://nitesh99390.github.io/Fonts-bot/", {
+test("buildMiniAppUrl builds clean inline Web App URL and built-in server serves docs/index.html", async () => {
+  const url = buildMiniAppUrl("https://example.com/fonts", {
     text: "Hello Bhai",
     favorites: ["special", "neon_red"],
     preserve: true,
@@ -93,9 +94,24 @@ test("buildMiniAppUrl builds clean inline Web App URL and docs/index.html exists
   assert.equal(parsed.searchParams.get("p"), "1");
   assert.equal(parsed.searchParams.get("c"), "color");
 
-  const html = fs.readFileSync(path.join(__dirname, "..", "docs", "index.html"), "utf8");
-  assert.ok(html.includes("telegram-web-app.js"));
-  assert.ok(html.includes("tg.close()"));
+  const { server, port } = await startMiniAppServer({
+    rootDir: path.join(__dirname, ".."),
+    host: "127.0.0.1",
+    port: 0,
+  });
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/fonts`);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes("Clean Copy Studio"));
+    assert.ok(html.includes("tg.close()"));
+
+    const health = await fetch(`http://127.0.0.1:${port}/health`).then((r) => r.json());
+    assert.equal(health.ok, true);
+    assert.equal(health.styles, 64);
+  } finally {
+    server.close();
+  }
 });
 
 test("keyboards generate colorful 3-column grid, settings toggle, and 1-tap copy button", () => {
