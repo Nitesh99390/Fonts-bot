@@ -1,0 +1,26 @@
+{
+  "name": "fonts-bot",
+  "version": "3.0.0",
+  "description": "Smart, zero-dependency Telegram Live Inline Font Bot with 54 Unicode styles, auto-learning ranking, pinned favorites, link/@mention preservation, and 1-tap copy.",
+  "main": "src/index.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nitesh99390/Fonts-bot.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node --check src/index.js && node --check src/config.js && node --check src/fonts.js && node --check src/store.js && node --check src/telegram.js && node --check src/keyboards.js && node --check src/handlers.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "telegram-bot",
+    "inline-bot",
+    "unicode-fonts",
+    "zero-dependencies",
+    "nodejs"
+  ],
+  "license": "MIT"
+}
