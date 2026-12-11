@@ -52,21 +52,80 @@ function mapUpperBlock(str, base) {
   return out;
 }
 
-function mapRegionalBlue(str) {
-  const out = [];
+function mapKeycapDigits(ch) {
+  const c = ch.codePointAt(0);
+  if (c >= 48 && c <= 57) return ch + "\uFE0F\u20E3";
+  return null;
+}
+
+// Uses zero-width separator (\u200B) inside words so letters never merge into flags AND never wrap mid-word
+function mapRegionalBlue(str, withKeycapDigits = false) {
+  let out = "";
   for (const ch of str) {
     const c = ch.toUpperCase().codePointAt(0);
-    if (c >= 65 && c <= 90) out.push(String.fromCodePoint(0x1f1e6 + (c - 65)) + "\u200B");
-    else if (ch === " ") out.push("  ");
-    else out.push(ch);
+    if (c >= 65 && c <= 90) {
+      out += String.fromCodePoint(0x1f1e6 + (c - 65)) + "\u200B";
+    } else if (withKeycapDigits && c >= 48 && c <= 57) {
+      out += ch + "\uFE0F\u20E3";
+    } else if (ch === " ") {
+      out += "  ";
+    } else {
+      out += ch;
+    }
   }
-  return out.join(" ").replace(/ {3,}/g, "  ");
+  return out.trim();
+}
+
+const EMOJI_LETTER_MAP = {
+  A: "\uD83C\uDD70\uFE0F",
+  B: "\uD83C\uDD71\uFE0F",
+  O: "\uD83C\uDD7E\uFE0F",
+  P: "\uD83C\uDD7F\uFE0F",
+  I: "\u2139\uFE0F",
+  M: "\u24C2\uFE0F",
+  X: "\u274C",
+  "!": "\u2757",
+  "?": "\u2753",
+};
+
+function mapEmojiMix(str) {
+  let out = "";
+  for (const ch of str) {
+    const up = ch.toUpperCase();
+    if (EMOJI_LETTER_MAP[up]) {
+      out += EMOJI_LETTER_MAP[up];
+      continue;
+    }
+    const keycap = mapKeycapDigits(ch);
+    if (keycap) {
+      out += keycap;
+      continue;
+    }
+    const c = up.codePointAt(0);
+    if (c >= 65 && c <= 90) {
+      out += String.fromCodePoint(0x1f1e6 + (c - 65)) + "\u200B";
+    } else if (ch === " ") {
+      out += "  ";
+    } else {
+      out += ch;
+    }
+  }
+  return out.trim();
 }
 
 function addCombining(str, mark) {
   let out = "";
   for (const ch of str) out += /\s/.test(ch) ? ch : ch + mark;
   return out;
+}
+
+function framed(prefix, innerFn, suffix) {
+  return {
+    fn: (s) => `${prefix}${innerFn(s)}${suffix}`,
+    prefix,
+    innerFn,
+    suffix,
+  };
 }
 
 // ── Smart Entity Preserver (keeps URLs, @mentions, and #hashtags clickable!) ──
@@ -148,92 +207,103 @@ const UPSIDE = {
   "!": "¡", "?": "¿", ".": "˙", ",": "'", "(": ")", ")": "(", "[": "]", "]": "[",
 };
 
-// ── 54 Curated Font Styles across 4 Categories ──
+const sansBold = (s) => mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec);
+const serifBold = (s) => mapOffset(s, 0x1d400, 0x1d41a, 0x1d7ce);
+const scriptBold = (s) => mapOffset(s, 0x1d4d0, 0x1d4ea);
+const sansBI = (s) => mapOffset(s, 0x1d63c, 0x1d656);
+const serifBI = (s) => mapOffset(s, 0x1d468, 0x1d482);
+const gothicBold = (s) => mapOffset(s, 0x1d56c, 0x1d586);
+const doubleStruck = (s) => mapOffset(s, 0x1d538, 0x1d552, 0x1d7d8, DOUBLE_OV);
+const monoType = (s) => mapOffset(s, 0x1d670, 0x1d68a, 0x1d7f6);
+
+// ── 64 Curated Font Styles across 4 Categories ──
 const FONTS = [
   // Classic (16)
-  { id: "script_bold",  cat: "classic",   label: "Script",    name: "Script Bold",     fn: (s) => mapOffset(s, 0x1d4d0, 0x1d4ea) },
-  { id: "script",       cat: "classic",   label: "Script",    name: "Script Light",    fn: (s) => mapOffset(s, 0x1d49c, 0x1d4b6, null, SCRIPT_OV) },
-  { id: "sans_bold",    cat: "classic",   label: "Sans",      name: "Sans Bold",       fn: (s) => mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec) },
-  { id: "sans_bi",      cat: "classic",   label: "Sans",      name: "Sans Bold Ital",  fn: (s) => mapOffset(s, 0x1d63c, 0x1d656) },
-  { id: "sans_i",       cat: "classic",   label: "Sans",      name: "Sans Italic",     fn: (s) => mapOffset(s, 0x1d608, 0x1d622) },
-  { id: "sans_clean",   cat: "classic",   label: "Clean",     name: "Sans Clean",      fn: (s) => mapOffset(s, 0x1d5a0, 0x1d5ba, 0x1d7e2) },
-  { id: "serif_bold",   cat: "classic",   label: "Serif",     name: "Serif Bold",      fn: (s) => mapOffset(s, 0x1d400, 0x1d41a, 0x1d7ce) },
-  { id: "serif_bi",     cat: "classic",   label: "Serif",     name: "Serif Bold Ital", fn: (s) => mapOffset(s, 0x1d468, 0x1d482) },
-  { id: "serif_i",      cat: "classic",   label: "Italic",    name: "Serif Italic",    fn: (s) => mapOffset(s, 0x1d434, 0x1d44e, null, { h: "\u210E" }) },
-  { id: "gothic_bold",  cat: "classic",   label: "Gothic",    name: "Gothic Bold",     fn: (s) => mapOffset(s, 0x1d56c, 0x1d586) },
-  { id: "gothic",       cat: "classic",   label: "Gothic",    name: "Gothic Classic",  fn: (s) => mapOffset(s, 0x1d504, 0x1d51e, null, FRAKTUR_OV) },
-  { id: "double",       cat: "classic",   label: "Double",    name: "Double Struck",   fn: (s) => mapOffset(s, 0x1d538, 0x1d552, 0x1d7d8, DOUBLE_OV) },
-  { id: "mono",         cat: "classic",   label: "Type",      name: "Typewriter",      fn: (s) => mapOffset(s, 0x1d670, 0x1d68a, 0x1d7f6) },
-  { id: "small_caps",   cat: "classic",   label: "Comic",     name: "Small Caps",      fn: (s) => mapTable(s, SMALL_CAPS, true) },
-  { id: "tiny",         cat: "classic",   label: "Tiny",      name: "Tiny Mini",       fn: (s) => mapTable(s, SUPERSCRIPT, false) },
-  { id: "wide",         cat: "classic",   label: "Wide",      name: "Aesthetic Wide",  fn: (s) => mapFullwidth(s) },
+  { id: "script_bold",  cat: "classic", label: "Script",    name: "Script Bold",     fn: scriptBold },
+  { id: "script",       cat: "classic", label: "Script",    name: "Script Light",    fn: (s) => mapOffset(s, 0x1d49c, 0x1d4b6, null, SCRIPT_OV) },
+  { id: "sans_bold",    cat: "classic", label: "Sans",      name: "Sans Bold",       fn: sansBold },
+  { id: "sans_bi",      cat: "classic", label: "Sans",      name: "Sans Bold Ital",  fn: sansBI },
+  { id: "sans_i",       cat: "classic", label: "Sans",      name: "Sans Italic",     fn: (s) => mapOffset(s, 0x1d608, 0x1d622) },
+  { id: "sans_clean",   cat: "classic", label: "Clean",     name: "Sans Clean",      fn: (s) => mapOffset(s, 0x1d5a0, 0x1d5ba, 0x1d7e2) },
+  { id: "serif_bold",   cat: "classic", label: "Serif",     name: "Serif Bold",      fn: serifBold },
+  { id: "serif_bi",     cat: "classic", label: "Serif",     name: "Serif Bold Ital", fn: serifBI },
+  { id: "serif_i",      cat: "classic", label: "Italic",    name: "Serif Italic",    fn: (s) => mapOffset(s, 0x1d434, 0x1d44e, null, { h: "\u210E" }) },
+  { id: "gothic_bold",  cat: "classic", label: "Gothic",    name: "Gothic Bold",     fn: gothicBold },
+  { id: "gothic",       cat: "classic", label: "Gothic",    name: "Gothic Classic",  fn: (s) => mapOffset(s, 0x1d504, 0x1d51e, null, FRAKTUR_OV) },
+  { id: "double",       cat: "classic", label: "Double",    name: "Double Struck",   fn: doubleStruck },
+  { id: "mono",         cat: "classic", label: "Type",      name: "Typewriter",      fn: monoType },
+  { id: "small_caps",   cat: "classic", label: "Comic",     name: "Small Caps",      fn: (s) => mapTable(s, SMALL_CAPS, true) },
+  { id: "tiny",         cat: "classic", label: "Tiny",      name: "Tiny Mini",       fn: (s) => mapTable(s, SUPERSCRIPT, false) },
+  { id: "wide",         cat: "classic", label: "Wide",      name: "Aesthetic Wide",  fn: (s) => mapFullwidth(s) },
 
-  // Aesthetic & Symbols (20)
-  { id: "circle",       cat: "aesthetic", label: "CIRCLE",    name: "Circle Outline",  fn: (s) => mapOffset(s, 0x24b6, 0x24d0) },
-  { id: "circle_dark",  cat: "aesthetic", label: "CIRCLE",    name: "Circle Dark",     fn: (s) => mapUpperBlock(s, 0x1f150) },
-  { id: "square",       cat: "aesthetic", label: "SQUARE",    name: "Square Outline",  fn: (s) => mapUpperBlock(s, 0x1f130) },
-  { id: "square_dark",  cat: "aesthetic", label: "SQUARE",    name: "Square Dark",     fn: (s) => mapUpperBlock(s, 0x1f170) },
-  { id: "special",      cat: "aesthetic", label: "SPECI",     name: "Special Blue",    fn: (s) => mapRegionalBlue(s) },
-  { id: "paren",        cat: "aesthetic", label: "Paren",     name: "Parenthesized",   fn: (s) => mapTable(s, PAREN, true) },
-  { id: "andalusia",    cat: "aesthetic", label: "Andalusia", name: "Andalusia",       fn: (s) => mapTable(s, ANDALUSIA, true) },
-  { id: "manga",        cat: "aesthetic", label: "Manga",     name: "Manga Style",     fn: (s) => mapTable(s, MANGA, true) },
-  { id: "ladybug",      cat: "aesthetic", label: "Ladybug",   name: "Ladybug",         fn: (s) => mapTable(s, LADYBUG, true) },
-  { id: "runes",        cat: "aesthetic", label: "Runes",     name: "Runes",           fn: (s) => mapTable(s, RUNES, true) },
-  { id: "cute",         cat: "aesthetic", label: "Cute",      name: "Cute Swirl",      fn: (s) => mapTable(s, CUTE, true) },
-  { id: "greek",        cat: "aesthetic", label: "Greek",     name: "Greek Chic",      fn: (s) => mapTable(s, GREEK_CHIC, true) },
-  { id: "stop",         cat: "aesthetic", label: "Stop",      name: "Stop Sign",       fn: (s) => addCombining(s, "\u20E0") },
-  { id: "frozen",       cat: "aesthetic", label: "Frozen",    name: "Frozen",          fn: (s) => [...s].map((c) => (/\s/.test(c) ? c : c + "\u26B2")).join("") },
-  { id: "clouds",       cat: "aesthetic", label: "Clouds",    name: "Clouds",          fn: (s) => addCombining(s, "\u035C") },
-  { id: "happy",        cat: "aesthetic", label: "Happy",     name: "Happy",           fn: (s) => addCombining(s, "\u0306\u0308") },
-  { id: "sad",          cat: "aesthetic", label: "Sad",       name: "Sad Slash",       fn: (s) => addCombining(s, "\u0338") },
-  { id: "underline",    cat: "aesthetic", label: "Under",     name: "Underlined",      fn: (s) => addCombining(s, "\u0332") },
-  { id: "strike",       cat: "aesthetic", label: "Strike",    name: "Strikethrough",   fn: (s) => addCombining(s, "\u0336") },
-  { id: "upside",       cat: "aesthetic", label: "Flip",      name: "Upside Down",     fn: (s) => [...s].reverse().map((c) => UPSIDE[c] ?? c).join("") },
+  // Color & Emoji (12)
+  { id: "special",      cat: "color",   label: "BLUE",      name: "Special Blue",    fn: (s) => mapRegionalBlue(s, false) },
+  { id: "blue_keycap",  cat: "color",   label: "CAPS",      name: "Blue Keycaps",    fn: (s) => mapRegionalBlue(s, true) },
+  { id: "emoji_mix",    cat: "color",   label: "ABO",       name: "Emoji Mix",       fn: (s) => mapEmojiMix(s) },
+  { id: "square_dark",  cat: "color",   label: "SQUARE",    name: "Square Color",    fn: (s) => mapUpperBlock(s, 0x1f170) },
+  { id: "neon_red",     cat: "color",   label: "Red",       name: "Red Neon",        ...framed("\uD83D\uDD34 ", sansBold, " \uD83D\uDD34") },
+  { id: "neon_blue",    cat: "color",   label: "Blue",      name: "Blue Glow",       ...framed("\uD83D\uDC99 ", serifBI, " \uD83D\uDC99") },
+  { id: "neon_green",   cat: "color",   label: "Matrix",    name: "Matrix Green",    ...framed("\uD83D\uDFE2 ", monoType, " \uD83D\uDFE2") },
+  { id: "rainbow",      cat: "color",   label: "Color",     name: "Rainbow Aura",    ...framed("\uD83C\uDF08 ", scriptBold, " \uD83C\uDF08") },
+  { id: "gold_vip",     cat: "color",   label: "Gold",      name: "Gold VIP",        ...framed("\u2728\uD83D\uDC51 ", serifBold, " \uD83D\uDC51\u2728") },
+  { id: "purple_aura",  cat: "color",   label: "Purple",    name: "Purple Aura",     ...framed("\uD83D\uDD2E ", (s) => mapOffset(s, 0x1d49c, 0x1d4b6, null, SCRIPT_OV), " \uD83D\uDD2E") },
+  { id: "cyber_pink",   cat: "color",   label: "Pink",      name: "Cyber Pink",      ...framed("\u26A1\uD83C\uDF38 ", sansBI, " \uD83C\uDF38\u26A1") },
+  { id: "ruby_badge",   cat: "color",   label: "Ruby",      name: "Ruby Badge",      ...framed("\u2666\uFE0F ", doubleStruck, " \u2666\uFE0F") },
 
-  // Decorative Frames (10)
-  { id: "sparkle",      cat: "frames",    label: "Sparkle",   name: "Sparkle Frame",   fn: (s) => `\u2728 ${mapOffset(s, 0x1d400, 0x1d41a, 0x1d7ce)} \u2728`, frame: true },
-  { id: "brackets",     cat: "frames",    label: "Box",       name: "Bracket Frame",   fn: (s) => `\u300E ${mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec)} \u300F`, frame: true },
-  { id: "royal",        cat: "frames",    label: "Royal",     name: "Royal Wings",     fn: (s) => `\u0F3A ${mapOffset(s, 0x1d4d0, 0x1d4ea)} \u0F3B`, frame: true },
-  { id: "fire",         cat: "frames",    label: "Fire",      name: "Fire Frame",      fn: (s) => `\uD83D\uDD25 ${mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec)} \uD83D\uDD25`, frame: true },
-  { id: "crown",        cat: "frames",    label: "Crown",     name: "Crown VIP",       fn: (s) => `\uD83D\uDC51 ${mapOffset(s, 0x1d400, 0x1d41a, 0x1d7ce)} \uD83D\uDC51`, frame: true },
-  { id: "bolt",         cat: "frames",    label: "Bolt",      name: "Lightning",       fn: (s) => `\u26A1 ${mapOffset(s, 0x1d63c, 0x1d656)} \u26A1`, frame: true },
-  { id: "neon",         cat: "frames",    label: "Neon",      name: "Neon Brackets",   fn: (s) => `\u3010 ${mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec)} \u3011`, frame: true },
-  { id: "heart",        cat: "frames",    label: "Love",      name: "Heart Frame",     fn: (s) => `\u2764\uFE0F ${mapOffset(s, 0x1d4d0, 0x1d4ea)} \u2764\uFE0F`, frame: true },
-  { id: "star",         cat: "frames",    label: "Star",      name: "Star Ribbon",     fn: (s) => `\u2605\u5F61 ${mapOffset(s, 0x1d400, 0x1d41a, 0x1d7ce)} \u5F61\u2605`, frame: true },
-  { id: "diamond",      cat: "frames",    label: "Diamond",   name: "Diamond Glow",    fn: (s) => `\uD83D\uDC8E ${mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec)} \uD83D\uDC8E`, frame: true },
+  // Fancy & Aesthetic (18)
+  { id: "circle",       cat: "fancy",   label: "CIRCLE",    name: "Circle Outline",  fn: (s) => mapOffset(s, 0x24b6, 0x24d0) },
+  { id: "circle_dark",  cat: "fancy",   label: "CIRCLE",    name: "Circle Dark",     fn: (s) => mapUpperBlock(s, 0x1f150) },
+  { id: "square",       cat: "fancy",   label: "SQUARE",    name: "Square Outline",  fn: (s) => mapUpperBlock(s, 0x1f130) },
+  { id: "paren",        cat: "fancy",   label: "Paren",     name: "Parenthesized",   fn: (s) => mapTable(s, PAREN, true) },
+  { id: "andalusia",    cat: "fancy",   label: "Andalusia", name: "Andalusia",       fn: (s) => mapTable(s, ANDALUSIA, true) },
+  { id: "manga",        cat: "fancy",   label: "Manga",     name: "Manga Style",     fn: (s) => mapTable(s, MANGA, true) },
+  { id: "ladybug",      cat: "fancy",   label: "Ladybug",   name: "Ladybug",         fn: (s) => mapTable(s, LADYBUG, true) },
+  { id: "runes",        cat: "fancy",   label: "Runes",     name: "Runes",           fn: (s) => mapTable(s, RUNES, true) },
+  { id: "cute",         cat: "fancy",   label: "Cute",      name: "Cute Swirl",      fn: (s) => mapTable(s, CUTE, true) },
+  { id: "greek",        cat: "fancy",   label: "Greek",     name: "Greek Chic",      fn: (s) => mapTable(s, GREEK_CHIC, true) },
+  { id: "stop",         cat: "fancy",   label: "Stop",      name: "Stop Sign",       fn: (s) => addCombining(s, "\u20E0") },
+  { id: "frozen",       cat: "fancy",   label: "Frozen",    name: "Frozen",          fn: (s) => [...s].map((c) => (/\s/.test(c) ? c : c + "\u26B2")).join("") },
+  { id: "clouds",       cat: "fancy",   label: "Clouds",    name: "Clouds",          fn: (s) => addCombining(s, "\u035C") },
+  { id: "happy",        cat: "fancy",   label: "Happy",     name: "Happy",           fn: (s) => addCombining(s, "\u0306\u0308") },
+  { id: "sad",          cat: "fancy",   label: "Sad",       name: "Sad Slash",       fn: (s) => addCombining(s, "\u0338") },
+  { id: "underline",    cat: "fancy",   label: "Under",     name: "Underlined",      fn: (s) => addCombining(s, "\u0332") },
+  { id: "strike",       cat: "fancy",   label: "Strike",    name: "Strikethrough",   fn: (s) => addCombining(s, "\u0336") },
+  { id: "upside",       cat: "fancy",   label: "Flip",      name: "Upside Down",     fn: (s) => [...s].reverse().map((c) => UPSIDE[c] ?? c).join("") },
 
-  // Bio & Gamer Styles (8)
-  { id: "bio_legend",   cat: "bio",       label: "Legend",    name: "Bio Legend",      fn: (s) => `\u0F3A\u0FC6 ${mapOffset(s, 0x1d56c, 0x1d586)} \u0FC6\u0F3B`, frame: true },
-  { id: "bio_king",     cat: "bio",       label: "King",      name: "Bio King",        fn: (s) => `\u0FD0\u0FC6${mapOffset(s, 0x1d400, 0x1d41a, 0x1d7ce)}\u0FC6\u0FD0`, frame: true },
-  { id: "bio_flower",   cat: "bio",       label: "Flower",    name: "Bio Blossom",     fn: (s) => `\u25E6\u2022\u25CF\u25C9\u273F ${mapOffset(s, 0x1d4d0, 0x1d4ea)} \u273F\u25C9\u25CF\u2022\u25E6`, frame: true },
-  { id: "bio_wings",    cat: "bio",       label: "Wings",     name: "Angel Wings",     fn: (s) => `\u0890 ${mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec)} \u0891`, frame: true },
-  { id: "bio_cyber",    cat: "bio",       label: "Cyber",     name: "Cyber Glitch",    fn: (s) => `\u300E\u26A1${mapOffset(s, 0x1d63c, 0x1d656)}\u26A1\u300F`, frame: true },
-  { id: "bio_star",     cat: "bio",       label: "Nova",      name: "Nova Star",       fn: (s) => `\u2726\u2022\u2500 ${mapTable(s, SMALL_CAPS, true)} \u2500\u2022\u2726`, frame: true },
-  { id: "bio_wave",     cat: "bio",       label: "Wave",      name: "Aesthetic Wave",  fn: (s) => `\u2022\u00B0\u00AF\`\u2022\u2022 ${mapOffset(s, 0x1d468, 0x1d482)} \u2022\u2022\u00B4\u00AF\u00B0\u2022`, frame: true },
-  { id: "bio_spaced",   cat: "bio",       label: "SPACE",     name: "Spaced Caps",     fn: (s) => [...s.toUpperCase()].join(" ") },
+  // Bio & Decorative Frames (18)
+  { id: "sparkle",      cat: "bio",     label: "Sparkle",   name: "Sparkle Frame",   ...framed("\u2728 ", serifBold, " \u2728") },
+  { id: "brackets",     cat: "bio",     label: "Box",       name: "Bracket Frame",   ...framed("\u300E ", sansBold, " \u300F") },
+  { id: "royal",        cat: "bio",     label: "Royal",     name: "Royal Wings",     ...framed("\u0F3A ", scriptBold, " \u0F3B") },
+  { id: "fire",         cat: "bio",     label: "Fire",      name: "Fire Frame",      ...framed("\uD83D\uDD25 ", sansBold, " \uD83D\uDD25") },
+  { id: "crown",        cat: "bio",     label: "Crown",     name: "Crown VIP",       ...framed("\uD83D\uDC51 ", serifBold, " \uD83D\uDC51") },
+  { id: "bolt",         cat: "bio",     label: "Bolt",      name: "Lightning",       ...framed("\u26A1 ", sansBI, " \u26A1") },
+  { id: "neon",         cat: "bio",     label: "Neon",      name: "Neon Brackets",   ...framed("\u3010 ", sansBold, " \u3011") },
+  { id: "heart",        cat: "bio",     label: "Love",      name: "Heart Frame",     ...framed("\u2764\uFE0F ", scriptBold, " \u2764\uFE0F") },
+  { id: "star",         cat: "bio",     label: "Star",      name: "Star Ribbon",     ...framed("\u2605\u5F61 ", serifBold, " \u5F61\u2605") },
+  { id: "diamond",      cat: "bio",     label: "Diamond",   name: "Diamond Glow",    ...framed("\uD83D\uDC8E ", sansBold, " \uD83D\uDC8E") },
+  { id: "bio_legend",   cat: "bio",     label: "Legend",    name: "Bio Legend",      ...framed("\u0F3A\u0FC6 ", gothicBold, " \u0FC6\u0F3B") },
+  { id: "bio_king",     cat: "bio",     label: "King",      name: "Bio King",        ...framed("\u0FD0\u0FC6", serifBold, "\u0FC6\u0FD0") },
+  { id: "bio_flower",   cat: "bio",     label: "Flower",    name: "Bio Blossom",     ...framed("\u25E6\u2022\u25CF\u25C9\u273F ", scriptBold, " \u273F\u25C9\u25CF\u2022\u25E6") },
+  { id: "bio_wings",    cat: "bio",     label: "Wings",     name: "Angel Wings",     ...framed("\u0890 ", sansBold, " \u0891") },
+  { id: "bio_cyber",    cat: "bio",     label: "Cyber",     name: "Cyber Glitch",    ...framed("\u300E\u26A1", sansBI, "\u26A1\u300F") },
+  { id: "bio_star",     cat: "bio",     label: "Nova",      name: "Nova Star",       ...framed("\u2726\u2022\u2500 ", (s) => mapTable(s, SMALL_CAPS, true), " \u2500\u2022\u2726") },
+  { id: "bio_wave",     cat: "bio",     label: "Wave",      name: "Aesthetic Wave",  ...framed("\u2022\u00B0\u00AF`\u2022\u2022 ", serifBI, " \u2022\u2022\u00B4\u00AF\u00B0\u2022") },
+  { id: "bio_spaced",   cat: "bio",     label: "SPACE",     name: "Spaced Caps",     fn: (s) => [...s.toUpperCase()].join(" ") },
 ];
 
 const CATEGORIES = [
-  { id: "all",       label: "All" },
-  { id: "classic",   label: "Classic" },
-  { id: "aesthetic", label: "Aesthetic" },
-  { id: "frames",    label: "Frames" },
-  { id: "bio",       label: "Bio" },
+  { id: "all",     label: "All",     tabStyle: "primary" },
+  { id: "classic", label: "Classic", tabStyle: "primary" },
+  { id: "color",   label: "Color",   tabStyle: "danger" },
+  { id: "fancy",   label: "Fancy",   tabStyle: "success" },
+  { id: "bio",     label: "Bio",     tabStyle: "primary" },
 ];
 
 const FONT_MAP = new Map(FONTS.map((f) => [f.id, f]));
 
 function renderFont(font, text, preserveEntities = true) {
-  if (font.frame) {
-    // For framed styles, preserve entities inside the inner text while keeping outer frame intact
-    if (!preserveEntities) return font.fn(text);
-    const parts = String(text).split(PRESERVE_RE);
-    if (parts.length === 1) return font.fn(text);
-    const styled = font.fn("PLACEHOLDER_X");
-    const [prefix, suffix] = styled.split(font.fn("PLACEHOLDER_X").slice(styled.indexOf("P") > -1 ? 0 : 0));
-    void prefix;
-    void suffix;
-    return font.fn(text);
+  if (font.innerFn) {
+    return `${font.prefix}${applySmart(text, font.innerFn, preserveEntities)}${font.suffix}`;
   }
   return applySmart(text, font.fn, preserveEntities);
 }

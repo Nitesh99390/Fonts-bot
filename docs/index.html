@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fonts-bot • Clean Copy Studio</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #0f1117);
+      --card: var(--tg-theme-secondary-bg-color, #181c26);
+      --text: var(--tg-theme-text-color, #f4f6fb);
+      --hint: var(--tg-theme-hint-color, #94a3b8);
+      --accent: var(--tg-theme-button-color, #3b82f6);
+      --blue: #2563eb;
+      --green: #16a34a;
+      --red: #dc2626;
+      --purple: #7c3aed;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 12px 12px 28px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      padding-bottom: 10px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .brand {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-toggle {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .pill-toggle.on {
+      background: rgba(22, 163, 74, 0.22);
+      border-color: rgba(22, 163, 74, 0.55);
+      color: #86efac;
+    }
+    .input-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 11px 38px 11px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    .input-wrap input:focus {
+      border-color: var(--accent);
+    }
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--hint);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex: 0 0 auto;
+      padding: 7px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .tab:active { transform: scale(0.96); }
+    .tab.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    .tab.tab-color.active { background: var(--red); border-color: var(--red); }
+    .tab.tab-fav.active { background: var(--green); border-color: var(--green); }
+    .tab.tab-fancy.active { background: var(--purple); border-color: var(--purple); }
+    .hint-line {
+      font-size: 11.5px;
+      color: var(--hint);
+      margin: 4px 2px 10px;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+    .card:active { transform: scale(0.985); }
+    .card.c-blue { border-left: 4px solid var(--blue); background: linear-gradient(90deg, rgba(37,99,235,0.14), var(--card) 55%); }
+    .card.c-green { border-left: 4px solid var(--green); background: linear-gradient(90deg, rgba(22,163,74,0.14), var(--card) 55%); }
+    .card.c-red { border-left: 4px solid var(--red); background: linear-gradient(90deg, rgba(220,38,38,0.14), var(--card) 55%); }
+    .card-body { min-width: 0; flex: 1; }
+    .styled-text {
+      font-size: 16px;
+      line-height: 1.35;
+      word-break: break-word;
+      margin-bottom: 3px;
+    }
+    .meta {
+      font-size: 11px;
+      color: var(--hint);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .star-btn {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--hint);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .star-btn.pinned {
+      background: rgba(22, 163, 74, 0.2);
+      border-color: rgba(22, 163, 74, 0.5);
+      color: #fde047;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #16a34a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.16s ease;
+      z-index: 99;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="top-bar">
+      <div class="brand">✨ Clean Copy Studio</div>
+      <button id="autoCloseBtn" class="pill-toggle on" type="button">⚡ Auto-Close: ON</button>
+    </div>
+    <div class="input-wrap">
+      <input id="textInput" type="text" placeholder="Type text here..." autocomplete="off" />
+      <button id="clearBtn" class="clear-btn" type="button" aria-label="Clear">✕</button>
+    </div>
+    <div id="tabs" class="tabs"></div>
+  </div>
+  <div class="hint-line">Tap any style to copy cleanly (zero <b>via @bot</b> tag) &amp; return to chat.</div>
+  <div id="list" class="list"></div>
+  <div id="toast" class="toast">✅ Copied! Paste in chat</div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+    }
+
+    // ── Font Engine (Synced 1:1 with src/fonts.js — 64 Styles) ──
+    function mapOffset(str, upperStart, lowerStart, digitStart = null, overrides = {}) {
+      let out = "";
+      for (const ch of str) {
+        if (overrides[ch]) { out += overrides[ch]; continue; }
+        const code = ch.codePointAt(0);
+        if (upperStart !== null && code >= 65 && code <= 90) out += String.fromCodePoint(upperStart + (code - 65));
+        else if (lowerStart !== null && code >= 97 && code <= 122) out += String.fromCodePoint(lowerStart + (code - 97));
+        else if (digitStart !== null && code >= 48 && code <= 57) out += String.fromCodePoint(digitStart + (code - 48));
+        else out += ch;
+      }
+      return out;
+    }
+    function mapTable(str, table, lower = false) {
+      let out = "";
+      for (const ch of str) out += table[lower ? ch.toLowerCase() : ch] ?? ch;
+      return out;
+    }
+    function mapFullwidth(str) {
+      let out = "";
+      for (const ch of str) {
+        const c = ch.codePointAt(0);
+        if (c >= 33 && c <= 126) out += String.fromCodePoint(c + 0xfee0);
+        else if (ch === " ") out += "\u3000";
+        else out += ch;
+      }
+      return out;
+    }
+    function mapUpperBlock(str, base) {
+      let out = "";
+      for (const ch of str) {
+        const c = ch.toUpperCase().codePointAt(0);
+        out += c >= 65 && c <= 90 ? String.fromCodePoint(base + (c - 65)) : ch;
+      }
+      return out;
+    }
+    function mapRegionalBlue(str, withKeycapDigits = false) {
+      let out = "";
+      for (const ch of str) {
+        const c = ch.toUpperCase().codePointAt(0);
+        if (c >= 65 && c <= 90) out += String.fromCodePoint(0x1f1e6 + (c - 65)) + "\u200B";
+        else if (withKeycapDigits && c >= 48 && c <= 57) out += ch + "\uFE0F\u20E3";
+        else if (ch === " ") out += "  ";
+        else out += ch;
+      }
+      return out.trim();
+    }
+    const EMOJI_MAP = { A: "🅰️", B: "🅱️", O: "🅾️", P: "🅿️", I: "ℹ️", M: "Ⓜ️", X: "❌", "!": "❗", "?": "❓" };
+    function mapEmojiMix(str) {
+      let out = "";
+      for (const ch of str) {
+        const up = ch.toUpperCase();
+        if (EMOJI_MAP[up]) { out += EMOJI_MAP[up]; continue; }
+        const code = ch.codePointAt(0);
+        if (code >= 48 && code <= 57) { out += ch + "\uFE0F\u20E3"; continue; }
+        const uc = up.codePointAt(0);
+        if (uc >= 65 && uc <= 90) out += String.fromCodePoint(0x1f1e6 + (uc - 65)) + "\u200B";
+        else if (ch === " ") out += "  ";
+        else out += ch;
+      }
+      return out.trim();
+    }
+    function addCombining(str, mark) {
+      let out = "";
+      for (const ch of str) out += /\s/.test(ch) ? ch : ch + mark;
+      return out;
+    }
+    const PRESERVE_RE = /(https?:\/\/\S+|t\.me\/\S+|@[a-zA-Z0-9_]{3,32}|#[a-zA-Z0-9_]+)/g;
+    function applySmart(text, fn, preserve = true) {
+      if (!preserve) return fn(text);
+      const parts = String(text).split(PRESERVE_RE);
+      if (parts.length === 1) return fn(text);
+      return parts.map((p, i) => (i % 2 === 1 ? p : p ? fn(p) : "")).join("");
+    }
+    function framed(prefix, innerFn, suffix) {
+      return { fn: (s) => `${prefix}${innerFn(s)}${suffix}`, prefix, innerFn, suffix };
+    }
+
+    const SCRIPT_OV = { B: "\u212C", E: "\u2130", F: "\u2131", H: "\u210B", I: "\u2110", L: "\u2112", M: "\u2133", R: "\u211B", e: "\u212F", g: "\u210A", o: "\u2134" };
+    const FRAKTUR_OV = { C: "\u212D", H: "\u210C", I: "\u2111", R: "\u211C", Z: "\u2128" };
+    const DOUBLE_OV = { C: "\u2102", H: "\u210D", N: "\u2115", P: "\u2119", Q: "\u211A", R: "\u211D", Z: "\u2124" };
+    const SMALL_CAPS = { a:"ᴀ",b:"ʙ",c:"ᴄ",d:"ᴅ",e:"ᴇ",f:"ꜰ",g:"ɢ",h:"ʜ",i:"ɪ",j:"ᴊ",k:"ᴋ",l:"ʟ",m:"ᴍ",n:"ɴ",o:"ᴏ",p:"ᴘ",q:"ǫ",r:"ʀ",s:"ꜱ",t:"ᴛ",u:"ᴜ",v:"ᴠ",w:"ᴡ",x:"x",y:"ʏ",z:"ᴢ" };
+    const SUPERSCRIPT = { a:"ᵃ",b:"ᵇ",c:"ᶜ",d:"ᵈ",e:"ᵉ",f:"ᶠ",g:"ᵍ",h:"ʰ",i:"ⁱ",j:"ʲ",k:"ᵏ",l:"ˡ",m:"ᵐ",n:"ⁿ",o:"ᵒ",p:"ᵖ",q:"ᵠ",r:"ʳ",s:"ˢ",t:"ᵗ",u:"ᵘ",v:"ᵛ",w:"ʷ",x:"ˣ",y:"ʸ",z:"ᶻ",A:"ᴬ",B:"ᴮ",C:"ᶜ",D:"ᴰ",E:"ᴱ",F:"ᶠ",G:"ᴳ",H:"ᴴ",I:"ᴵ",J:"ᴶ",K:"ᴷ",L:"ᴸ",M:"ᴹ",N:"ᴺ",O:"ᴼ",P:"ᴾ",Q:"ᵠ",R:"ᴿ",S:"ˢ",T:"ᵀ",U:"ᵁ",V:"ⱽ",W:"ᵂ",X:"ˣ",Y:"ʸ",Z:"ᶻ",0:"⁰",1:"¹",2:"²",3:"³",4:"⁴",5:"⁵",6:"⁶",7:"⁷",8:"⁸",9:"⁹" };
+    const ANDALUSIA = { a:"α",b:"в",c:"¢",d:"∂",e:"є",f:"ƒ",g:"g",h:"н",i:"ι",j:"נ",k:"к",l:"ℓ",m:"м",n:"η",o:"σ",p:"ρ",q:"q",r:"я",s:"ѕ",t:"т",u:"υ",v:"ν",w:"ω",x:"χ",y:"у",z:"z" };
+    const MANGA = { a:"卂",b:"乃",c:"匚",d:"ᗪ",e:"乇",f:"千",g:"Ꮆ",h:"卄",i:"丨",j:"ﾌ",k:"Ҝ",l:"ㄥ",m:"爪",n:"几",o:"ㄖ",p:"卩",q:"Ɋ",r:"尺",s:"丂",t:"ㄒ",u:"ㄩ",v:"ᐯ",w:"山",x:"乂",y:"ㄚ",z:"乙" };
+    const RUNES = { a:"ል",b:"ጌ",c:"ር",d:"ዕ",e:"ቿ",f:"ቻ",g:"ኗ",h:"ዘ",i:"ጎ",j:"ጋ",k:"ጕ",l:"ረ",m:"ጠ",n:"ክ",o:"ዐ",p:"የ",q:"Ɋ",r:"ዪ",s:"ነ",t:"ፕ",u:"ሀ",v:"ሀ",w:"ሠ",x:"ሸ",y:"ሃ",z:"ጊ" };
+    const LADYBUG = { a:"ꍏ",b:"ꌃ",c:"ꏳ",d:"ꀷ",e:"ꏂ",f:"ꎇ",g:"ꁅ",h:"ꀍ",i:"ꀤ",j:"ꀭ",k:"ꀘ",l:"꒒",m:"ꂵ",n:"ꈤ",o:"ꂦ",p:"ꉣ",q:"ꆰ",r:"ꋪ",s:"ꌚ",t:"꓄",u:"ꀎ",v:"ꃴ",w:"ꅐ",x:"ꉧ",y:"ꌩ",z:"ꁴ" };
+    const CUTE = { a:"ค",b:"๒",c:"ς",d:"๔",e:"є",f:"Ŧ",g:"ɠ",h:"ђ",i:"เ",j:"ן",k:"к",l:"ɭ",m:"๓",n:"ภ",o:"๏",p:"ק",q:"ợ",r:"г",s:"ร",t:"Շ",u:"ย",v:"ש",w:"ฬ",x:"א",y:"ץ",z:"չ" };
+    const GREEK_CHIC = { a:"ǟ",b:"ɮ",c:"ƈ",d:"ɖ",e:"ɛ",f:"ʄ",g:"ɢ",h:"ɦ",i:"ɨ",j:"ʝ",k:"ӄ",l:"ʟ",m:"ʍ",n:"ռ",o:"օ",p:"ք",q:"զ",r:"ʀ",s:"ֆ",t:"ȶ",u:"ʊ",v:"ʋ",w:"ա",x:"Ӽ",y:"ʏ",z:"ʐ" };
+    const PAREN = { a:"⒜",b:"⒝",c:"⒞",d:"⒟",e:"⒠",f:"⒡",g:"⒢",h:"⒣",i:"⒤",j:"⒥",k:"⒦",l:"⒧",m:"⒨",n:"⒩",o:"⒪",p:"⒫",q:"⒬",r:"⒭",s:"⒮",t:"⒯",u:"⒰",v:"⒱",w:"⒲",x:"⒳",y:"⒴",z:"⒵" };
+    const UPSIDE = { a:"ɐ",b:"q",c:"ɔ",d:"p",e:"ǝ",f:"ɟ",g:"ƃ",h:"ɥ",i:"ᴉ",j:"ɾ",k:"ʞ",l:"ן",m:"ɯ",n:"u",o:"o",p:"d",q:"b",r:"ɹ",s:"s",t:"ʇ",u:"n",v:"ʌ",w:"ʍ",x:"x",y:"ʎ",z:"z",A:"∀",B:"𐐒",C:"Ɔ",D:"ᗡ",E:"Ǝ",F:"Ⅎ",G:"⅁",H:"H",I:"I",J:"ſ",K:"⋊",L:"˥",M:"W",N:"N",O:"O",P:"Ԁ",Q:"Ό",R:"ᴚ",S:"S",T:"⊥",U:"∩",V:"Λ",W:"M",X:"X",Y:"⅄",Z:"Z","!":"¡","?":"¿",".":"˙",",":"'","(":")",")":"(","[":"]","]":"[" };
+
+    const sansBold = (s) => mapOffset(s, 0x1d5d4, 0x1d5ee, 0x1d7ec);
+    const serifBold = (s) => mapOffset(s, 0x1d400, 0x1d41a, 0x1d7ce);
+    const scriptBold = (s) => mapOffset(s, 0x1d4d0, 0x1d4ea);
+    const sansBI = (s) => mapOffset(s, 0x1d63c, 0x1d656);
+    const serifBI = (s) => mapOffset(s, 0x1d468, 0x1d482);
+    const gothicBold = (s) => mapOffset(s, 0x1d56c, 0x1d586);
+    const doubleStruck = (s) => mapOffset(s, 0x1d538, 0x1d552, 0x1d7d8, DOUBLE_OV);
+    const monoType = (s) => mapOffset(s, 0x1d670, 0x1d68a, 0x1d7f6);
+
+    const FONTS = [
+      { id:"script_bold", cat:"classic", name:"Script Bold", fn:scriptBold },
+      { id:"script", cat:"classic", name:"Script Light", fn:(s)=>mapOffset(s,0x1d49c,0x1d4b6,null,SCRIPT_OV) },
+      { id:"sans_bold", cat:"classic", name:"Sans Bold", fn:sansBold },
+      { id:"sans_bi", cat:"classic", name:"Sans Bold Ital", fn:sansBI },
+      { id:"sans_i", cat:"classic", name:"Sans Italic", fn:(s)=>mapOffset(s,0x1d608,0x1d622) },
+      { id:"sans_clean", cat:"classic", name:"Sans Clean", fn:(s)=>mapOffset(s,0x1d5a0,0x1d5ba,0x1d7e2) },
+      { id:"serif_bold", cat:"classic", name:"Serif Bold", fn:serifBold },
+      { id:"serif_bi", cat:"classic", name:"Serif Bold Ital", fn:serifBI },
+      { id:"serif_i", cat:"classic", name:"Serif Italic", fn:(s)=>mapOffset(s,0x1d434,0x1d44e,null,{h:"\u210E"}) },
+      { id:"gothic_bold", cat:"classic", name:"Gothic Bold", fn:gothicBold },
+      { id:"gothic", cat:"classic", name:"Gothic Classic", fn:(s)=>mapOffset(s,0x1d504,0x1d51e,null,FRAKTUR_OV) },
+      { id:"double", cat:"classic", name:"Double Struck", fn:doubleStruck },
+      { id:"mono", cat:"classic", name:"Typewriter", fn:monoType },
+      { id:"small_caps", cat:"classic", name:"Small Caps", fn:(s)=>mapTable(s,SMALL_CAPS,true) },
+      { id:"tiny", cat:"classic", name:"Tiny Mini", fn:(s)=>mapTable(s,SUPERSCRIPT,false) },
+      { id:"wide", cat:"classic", name:"Aesthetic Wide", fn:(s)=>mapFullwidth(s) },
+
+      { id:"special", cat:"color", name:"Special Blue", fn:(s)=>mapRegionalBlue(s,false) },
+      { id:"blue_keycap", cat:"color", name:"Blue Keycaps", fn:(s)=>mapRegionalBlue(s,true) },
+      { id:"emoji_mix", cat:"color", name:"Emoji Mix", fn:(s)=>mapEmojiMix(s) },
+      { id:"square_dark", cat:"color", name:"Square Color", fn:(s)=>mapUpperBlock(s,0x1f170) },
+      { id:"neon_red", cat:"color", name:"Red Neon", ...framed("🔴 ", sansBold, " 🔴") },
+      { id:"neon_blue", cat:"color", name:"Blue Glow", ...framed("💙 ", serifBI, " 💙") },
+      { id:"neon_green", cat:"color", name:"Matrix Green", ...framed("🟢 ", monoType, " 🟢") },
+      { id:"rainbow", cat:"color", name:"Rainbow Aura", ...framed("🌈 ", scriptBold, " 🌈") },
+      { id:"gold_vip", cat:"color", name:"Gold VIP", ...framed("✨👑 ", serifBold, " 👑✨") },
+      { id:"purple_aura", cat:"color", name:"Purple Aura", ...framed("🔮 ", (s)=>mapOffset(s,0x1d49c,0x1d4b6,null,SCRIPT_OV), " 🔮") },
+      { id:"cyber_pink", cat:"color", name:"Cyber Pink", ...framed("⚡🌸 ", sansBI, " 🌸⚡") },
+      { id:"ruby_badge", cat:"color", name:"Ruby Badge", ...framed("♦️ ", doubleStruck, " ♦️") },
+
+      { id:"circle", cat:"fancy", name:"Circle Outline", fn:(s)=>mapOffset(s,0x24b6,0x24d0) },
+      { id:"circle_dark", cat:"fancy", name:"Circle Dark", fn:(s)=>mapUpperBlock(s,0x1f150) },
+      { id:"square", cat:"fancy", name:"Square Outline", fn:(s)=>mapUpperBlock(s,0x1f130) },
+      { id:"paren", cat:"fancy", name:"Parenthesized", fn:(s)=>mapTable(s,PAREN,true) },
+      { id:"andalusia", cat:"fancy", name:"Andalusia", fn:(s)=>mapTable(s,ANDALUSIA,true) },
+      { id:"manga", cat:"fancy", name:"Manga Style", fn:(s)=>mapTable(s,MANGA,true) },
+      { id:"ladybug", cat:"fancy", name:"Ladybug", fn:(s)=>mapTable(s,LADYBUG,true) },
+      { id:"runes", cat:"fancy", name:"Runes", fn:(s)=>mapTable(s,RUNES,true) },
+      { id:"cute", cat:"fancy", name:"Cute Swirl", fn:(s)=>mapTable(s,CUTE,true) },
+      { id:"greek", cat:"fancy", name:"Greek Chic", fn:(s)=>mapTable(s,GREEK_CHIC,true) },
+      { id:"stop", cat:"fancy", name:"Stop Sign", fn:(s)=>addCombining(s,"\u20E0") },
+      { id:"frozen", cat:"fancy", name:"Frozen", fn:(s)=>[...s].map(c=>/\s/.test(c)?c:c+"\u26B2").join("") },
+      { id:"clouds", cat:"fancy", name:"Clouds", fn:(s)=>addCombining(s,"\u035C") },
+      { id:"happy", cat:"fancy", name:"Happy", fn:(s)=>addCombining(s,"\u0306\u0308") },
+      { id:"sad", cat:"fancy", name:"Sad Slash", fn:(s)=>addCombining(s,"\u0338") },
+      { id:"underline", cat:"fancy", name:"Underlined", fn:(s)=>addCombining(s,"\u0332") },
+      { id:"strike", cat:"fancy", name:"Strikethrough", fn:(s)=>addCombining(s,"\u0336") },
+      { id:"upside", cat:"fancy", name:"Upside Down", fn:(s)=>[...s].reverse().map(c=>UPSIDE[c]??c).join("") },
+
+      { id:"sparkle", cat:"bio", name:"Sparkle Frame", ...framed("✨ ", serifBold, " ✨") },
+      { id:"brackets", cat:"bio", name:"Bracket Frame", ...framed("『 ", sansBold, " 』") },
+      { id:"royal", cat:"bio", name:"Royal Wings", ...framed("༺ ", scriptBold, " ༻") },
+      { id:"fire", cat:"bio", name:"Fire Frame", ...framed("🔥 ", sansBold, " 🔥") },
+      { id:"crown", cat:"bio", name:"Crown VIP", ...framed("👑 ", serifBold, " 👑") },
+      { id:"bolt", cat:"bio", name:"Lightning", ...framed("⚡ ", sansBI, " ⚡") },
+      { id:"neon", cat:"bio", name:"Neon Brackets", ...framed("【 ", sansBold, " 】") },
+      { id:"heart", cat:"bio", name:"Heart Frame", ...framed("❤️ ", scriptBold, " ❤️") },
+      { id:"star", cat:"bio", name:"Star Ribbon", ...framed("★彡 ", serifBold, " 彡★") },
+      { id:"diamond", cat:"bio", name:"Diamond Glow", ...framed("💎 ", sansBold, " 💎") },
+      { id:"bio_legend", cat:"bio", name:"Bio Legend", ...framed("༺࿆ ", gothicBold, " ࿆༻") },
+      { id:"bio_king", cat:"bio", name:"Bio King", ...framed("࿐࿆", serifBold, "࿆࿐") },
+      { id:"bio_flower", cat:"bio", name:"Bio Blossom", ...framed("◦•●◉✿ ", scriptBold, " ✿◉●•◦") },
+      { id:"bio_wings", cat:"bio", name:"Angel Wings", ...framed("࢐ ", sansBold, " ࢑") },
+      { id:"bio_cyber", cat:"bio", name:"Cyber Glitch", ...framed("『⚡", sansBI, "⚡』") },
+      { id:"bio_star", cat:"bio", name:"Nova Star", ...framed("✦•─ ", (s)=>mapTable(s,SMALL_CAPS,true), " ─•✦") },
+      { id:"bio_wave", cat:"bio", name:"Aesthetic Wave", ...framed("•°¯`•• ", serifBI, " ••´¯°•") },
+      { id:"bio_spaced", cat:"bio", name:"Spaced Caps", fn:(s)=>[...s.toUpperCase()].join(" ") },
+    ];
+
+    function renderFont(font, text, preserve = true) {
+      if (font.innerFn) return `${font.prefix}${applySmart(text, font.innerFn, preserve)}${font.suffix}`;
+      return applySmart(text, font.fn, preserve);
+    }
+
+    // ── State & URL Params ──
+    const params = new URLSearchParams(window.location.search);
+    const initialText = params.get("t") || "";
+    const preserveLinks = params.get("p") !== "0";
+    const urlFavs = (params.get("f") || "").split(",").map(s => s.trim()).filter(Boolean);
+    const urlCat = (params.get("c") || "").toLowerCase();
+
+    let localFavs = [];
+    try { localFavs = JSON.parse(localStorage.getItem("fonts_bot_favs") || "[]"); } catch {}
+    const favOrder = [...new Set([...urlFavs, ...localFavs])];
+
+    let activeCat = ["all", "fav", "color", "classic", "fancy", "bio"].includes(urlCat) ? urlCat : "all";
+    let autoClose = localStorage.getItem("fonts_bot_autoclose") !== "0";
+
+    const TABS = [
+      { id: "all", label: "All", cls: "" },
+      { id: "fav", label: "⭐ Fav", cls: "tab-fav" },
+      { id: "color", label: "🎨 Color", cls: "tab-color" },
+      { id: "classic", label: "Classic", cls: "" },
+      { id: "fancy", label: "Fancy", cls: "tab-fancy" },
+      { id: "bio", label: "Bio", cls: "" },
+    ];
+
+    const inputEl = document.getElementById("textInput");
+    const clearBtn = document.getElementById("clearBtn");
+    const tabsEl = document.getElementById("tabs");
+    const listEl = document.getElementById("list");
+    const toastEl = document.getElementById("toast");
+    const autoCloseBtn = document.getElementById("autoCloseBtn");
+
+    inputEl.value = initialText;
+    updateAutoCloseUI();
+
+    function updateAutoCloseUI() {
+      autoCloseBtn.classList.toggle("on", autoClose);
+      autoCloseBtn.textContent = autoClose ? "⚡ Auto-Close: ON" : "⚡ Auto-Close: OFF";
+    }
+
+    autoCloseBtn.addEventListener("click", () => {
+      autoClose = !autoClose;
+      localStorage.setItem("fonts_bot_autoclose", autoClose ? "1" : "0");
+      updateAutoCloseUI();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      inputEl.value = "";
+      inputEl.focus();
+      renderList();
+    });
+
+    inputEl.addEventListener("input", renderList);
+
+    function saveFavs() {
+      try { localStorage.setItem("fonts_bot_favs", JSON.stringify(favOrder)); } catch {}
+    }
+
+    function copyText(text) {
+      let ok = false;
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch {}
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+        ok = true;
+      }
+      return ok;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1300);
+    }
+
+    function renderTabs() {
+      tabsEl.innerHTML = "";
+      for (const t of TABS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tab ${t.cls} ${activeCat === t.id ? "active" : ""}`;
+        btn.textContent = t.id === "fav" ? `⭐ Fav (${favOrder.length})` : t.label;
+        btn.addEventListener("click", () => {
+          activeCat = t.id;
+          renderTabs();
+          renderList();
+        });
+        tabsEl.appendChild(btn);
+      }
+    }
+
+    function getOrderedFonts() {
+      const favSet = new Set(favOrder);
+      const pinned = favOrder.map(id => FONTS.find(f => f.id === id)).filter(Boolean);
+      const rest = FONTS.filter(f => !favSet.has(f.id));
+      const all = [...pinned, ...rest];
+      if (activeCat === "fav") return pinned.length ? pinned : all;
+      if (activeCat === "all") return all;
+      return all.filter(f => f.cat === activeCat);
+    }
+
+    const CARD_COLORS = ["c-blue", "c-green", "c-red"];
+
+    function renderList() {
+      const raw = inputEl.value.trim() || "Hello World";
+      const favSet = new Set(favOrder);
+      const fonts = getOrderedFonts();
+      listEl.innerHTML = "";
+
+      fonts.forEach((font, idx) => {
+        const styled = renderFont(font, raw, preserveLinks);
+        const isFav = favSet.has(font.id);
+
+        const card = document.createElement("div");
+        card.className = `card ${isFav ? "c-green" : CARD_COLORS[idx % CARD_COLORS.length]}`;
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const textDiv = document.createElement("div");
+        textDiv.className = "styled-text";
+        textDiv.textContent = styled;
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = isFav ? `⭐ Pinned • ${font.name}` : font.name;
+
+        body.appendChild(textDiv);
+        body.appendChild(meta);
+
+        const star = document.createElement("button");
+        star.type = "button";
+        star.className = `star-btn ${isFav ? "pinned" : ""}`;
+        star.textContent = isFav ? "★" : "☆";
+        star.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const i = favOrder.indexOf(font.id);
+          if (i >= 0) favOrder.splice(i, 1);
+          else favOrder.unshift(font.id);
+          saveFavs();
+          renderTabs();
+          renderList();
+        });
+
+        card.addEventListener("click", () => {
+          copyText(styled);
+          tg?.HapticFeedback?.notificationOccurred?.("success");
+          showToast("✅ Copied! Paste in chat");
+          if (autoClose && tg?.close) {
+            setTimeout(() => tg.close(), 160);
+          }
+        });
+
+        card.appendChild(body);
+        card.appendChild(star);
+        listEl.appendChild(card);
+      });
+    }
+
+    renderTabs();
+    renderList();
+  </script>
+</body>
+</html>

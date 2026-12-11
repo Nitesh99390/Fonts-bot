@@ -14,6 +14,16 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function buildMiniAppUrl(baseUrl, { text = "", favorites = [], preserve = true, filterTag = "" } = {}) {
+  if (!baseUrl) return "";
+  const url = new URL(baseUrl);
+  if (text) url.searchParams.set("t", String(text).slice(0, 400));
+  if (favorites.length) url.searchParams.set("f", favorites.slice(0, 15).join(","));
+  url.searchParams.set("p", preserve ? "1" : "0");
+  if (filterTag) url.searchParams.set("c", filterTag.toLowerCase().slice(0, 20));
+  return url.toString();
+}
+
 /**
  * Smart ranking:
  * 1. Pinned Favorites (exact user order)
@@ -48,7 +58,7 @@ function createHandlers({ tg, store, config, getBotUsername }) {
     let raw = (iq.query || "").trim();
     let filterTag = "";
 
-    // Smart inline filter: "@bot #gothic Hello" or "@bot #fav Hello" or "@bot #bio Nitesh"
+    // Smart inline filter: "@bot #color Hello" or "@bot #fav Hello" or "@bot #bio Nitesh"
     const tagMatch = raw.match(/^#([a-zA-Z0-9_-]+)\s+([\s\S]+)$/);
     if (tagMatch) {
       filterTag = tagMatch[1];
@@ -58,6 +68,7 @@ function createHandlers({ tg, store, config, getBotUsername }) {
     const isSample = raw.length === 0;
     const text = (isSample ? config.defaultSample : raw).slice(0, 1000);
     const preserve = store.getPreserveLinks(uid);
+    const favIds = store.getFavorites(uid);
     const { favSet, usage, ordered } = orderedFontsFor(uid, store, filterTag);
     const botUser = getBotUsername();
 
@@ -83,14 +94,32 @@ function createHandlers({ tg, store, config, getBotUsername }) {
       };
     });
 
-    if (offset === 0) store.recordInline();
-    await tg.call("answerInlineQuery", {
+    const payload = {
       inline_query_id: iq.id,
       results,
       next_offset: nextOffset,
       cache_time: 1,
       is_personal: true,
-    });
+    };
+
+    // Top Inline Button -> Opens Clean Copy Mini App (tap any style -> copies & closes, ZERO "via @bot"!)
+    if (config.miniAppUrl) {
+      const webAppUrl = buildMiniAppUrl(config.miniAppUrl, {
+        text: isSample ? "" : text,
+        favorites: favIds,
+        preserve,
+        filterTag,
+      });
+      payload.button = {
+        text: isSample
+          ? "\uD83D\uDCCB Clean Copy Studio (No via @bot)"
+          : `\uD83D\uDCCB Copy Clean (No via @bot) \u2022 ${text.slice(0, 18)}`,
+        web_app: { url: webAppUrl },
+      };
+    }
+
+    if (offset === 0) store.recordInline();
+    await tg.call("answerInlineQuery", payload);
   }
 
   async function onChosenInlineResult(chosen) {
@@ -124,11 +153,11 @@ function createHandlers({ tg, store, config, getBotUsername }) {
 
     if (text.startsWith("/bio")) {
       const name = text.replace(/^\/bio(?:@\S+)?\s*/i, "").trim() || msg.from?.first_name || "Nitesh";
-      const bioFonts = [...getFontsByCategory("bio"), ...getFontsByCategory("frames").slice(0, 4)];
+      const bioFonts = [...getFontsByCategory("color").slice(4, 9), ...getFontsByCategory("bio").slice(0, 7)];
       const items = bioFonts.slice(0, 10).map((f) => ({ id: f.id, styled: renderFont(f, name, false) }));
       await tg.call("sendMessage", {
         chat_id: chatId,
-        text: `\uD83D\uDC51 <b>Stylish Bio &amp; Name Pack for:</b> <code>${escapeHtml(name)}</code>\nTap any button below to copy instantly:`,
+        text: `\uD83D\uDC51 <b>Stylish Bio &amp; Name Pack for:</b> <code>${escapeHtml(name)}</code>\nTap any colorful button below to copy instantly:`,
         parse_mode: "HTML",
         reply_markup: buildBioKeyboard(items),
       });
@@ -137,13 +166,15 @@ function createHandlers({ tg, store, config, getBotUsername }) {
 
     if (text.startsWith("/settings")) {
       const preserve = store.getPreserveLinks(uid);
+      const colorGrid = store.getColorGrid(uid);
       await tg.call("sendMessage", {
         chat_id: chatId,
         text:
           `\u2699\uFE0F <b>Smart Font Settings</b>\n\n` +
+          `\u2022 <b>Colorful Button Grid:</b> Shows vibrant Blue / Green / Red buttons across the 3-column picker.\n` +
           `\u2022 <b>Protect Links &amp; @mentions:</b> Keeps <code>https://</code> links, <code>@usernames</code>, and <code>#hashtags</code> clickable while styling the rest of your text.`,
         parse_mode: "HTML",
-        reply_markup: buildSettingsKeyboard(preserve),
+        reply_markup: buildSettingsKeyboard(preserve, colorGrid),
       });
       return;
     }
@@ -185,12 +216,10 @@ function createHandlers({ tg, store, config, getBotUsername }) {
       await tg.call("sendMessage", {
         chat_id: chatId,
         text:
-          `\u2728 <b>Font Studio Pro \u2022 ${FONTS.length} Smart Styles</b>\n\n` +
-          `\u2022 Send any text here to preview &amp; 1-tap copy.\n` +
-          `\u2022 Pin <b>\u2B50 Favorites</b> so they always appear first in inline mode.\n` +
-          `\u2022 Auto-learns your most used fonts + keeps links &amp; @mentions clickable.\n` +
-          `\u2022 Live inline: <code>@${botUser} ${escapeHtml(sample)}</code>\n` +
-          `\u2022 Filter inline: <code>@${botUser} #bio ${escapeHtml(sample)}</code> or <code>#fav</code>`,
+          `\u2728 <b>Font Studio Pro \u2022 ${FONTS.length} Colorful Smart Styles</b>\n\n` +
+          `\u2022 Type <code>@${botUser} Hello</code> in any chat \u2192 tap <b>\uD83D\uDCCB Copy Clean (No via @bot)</b> at the top to 1-tap copy &amp; auto-close!\n` +
+          `\u2022 Send any text here to preview &amp; copy, or pin <b>\u2B50 Favorites</b> to keep them first.\n` +
+          `\u2022 Inline filters: <code>@${botUser} #color Hello</code>, <code>#bio</code>, or <code>#fav</code>`,
         parse_mode: "HTML",
         reply_markup: buildFontGridKeyboard({ uid, mode: "pick", cat: "all", page: 0, store, defaultSample: config.defaultSample }),
       });
@@ -224,16 +253,20 @@ function createHandlers({ tg, store, config, getBotUsername }) {
     const [act, a1, a2, a3] = data.split(":");
     const botUser = getBotUsername();
 
-    if (act === "set" && a1 === "preserve") {
-      const on = store.togglePreserveLinks(uid);
+    if (act === "set" && (a1 === "preserve" || a1 === "color")) {
+      const preserve = a1 === "preserve" ? store.togglePreserveLinks(uid) : store.getPreserveLinks(uid);
+      const colorGrid = a1 === "color" ? store.toggleColorGrid(uid) : store.getColorGrid(uid);
       await tg.call("editMessageReplyMarkup", {
         chat_id: chatId,
         message_id: msgId,
-        reply_markup: buildSettingsKeyboard(on),
+        reply_markup: buildSettingsKeyboard(preserve, colorGrid),
       }).catch(() => {});
       await tg.call("answerCallbackQuery", {
         callback_query_id: cb.id,
-        text: on ? "Links & @mentions will stay clickable" : "All text will be styled",
+        text:
+          a1 === "color"
+            ? (colorGrid ? "Colorful Button Grid enabled!" : "Clean minimal grid enabled")
+            : (preserve ? "Links & @mentions will stay clickable" : "All text will be styled"),
       });
       return;
     }
@@ -333,4 +366,4 @@ function createHandlers({ tg, store, config, getBotUsername }) {
   return { onInlineQuery, onChosenInlineResult, onMessage, onCallbackQuery };
 }
 
-module.exports = { createHandlers, orderedFontsFor };
+module.exports = { createHandlers, orderedFontsFor, buildMiniAppUrl };

@@ -35,12 +35,13 @@ class UserStore {
   _ensureUser(uid) {
     const key = String(uid);
     if (!this.data.users[key] || typeof this.data.users[key] !== "object") {
-      this.data.users[key] = { favorites: [], usage: {}, preserveLinks: true };
+      this.data.users[key] = { favorites: [], usage: {}, preserveLinks: true, colorGrid: true };
     }
     const u = this.data.users[key];
     if (!Array.isArray(u.favorites)) u.favorites = [];
     if (!u.usage || typeof u.usage !== "object") u.usage = {};
     if (typeof u.preserveLinks !== "boolean") u.preserveLinks = true;
+    if (typeof u.colorGrid !== "boolean") u.colorGrid = true;
     return u;
   }
 
@@ -93,7 +94,6 @@ class UserStore {
     this._scheduleSave();
   }
 
-  // Smart auto-learning: tracks which styles a user actually picks!
   recordStyleUse(uid, fontId, isInline = false) {
     if (!uid || !fontId) return;
     const u = this._ensureUser(uid);
@@ -118,6 +118,18 @@ class UserStore {
     u.preserveLinks = !u.preserveLinks;
     this._scheduleSave();
     return u.preserveLinks;
+  }
+
+  getColorGrid(uid) {
+    const u = this.data.users[String(uid)];
+    return typeof u?.colorGrid === "boolean" ? u.colorGrid : true;
+  }
+
+  toggleColorGrid(uid) {
+    const u = this._ensureUser(uid);
+    u.colorGrid = !u.colorGrid;
+    this._scheduleSave();
+    return u.colorGrid;
   }
 
   setLastText(uid, text) {

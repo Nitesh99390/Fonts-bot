@@ -1,64 +1,34 @@
-# Fonts-bot — Smart Telegram Live Inline Font Studio
+# Fonts-bot v3.2 (Inline Clean-Copy Mini App Edition)
 
-A fast, zero-dependency **Node.js 18+** Telegram bot that transforms text into **54 stylish Unicode fonts** live inside any chat via Inline Mode — with **pinned personal favorites**, **auto-learning usage ranking**, **smart link/`@mention` preservation**, **Bio & Gamer name packs**, and **colorful 1-tap copy buttons**.
+A fast, zero-dependency **Telegram Live Inline Font Bot** + **GitHub Pages Clean-Copy Mini App** built with Node.js 18+.
 
 ## Highlights
 
-- **54 Categorized Unicode Styles** across 4 categories: `Classic` (16), `Aesthetic` (20), `Frames` (10), and `Bio` (8).
-- **Smart Inline Ranking (`is_personal: true`)** — Results are automatically ordered per user:
-  1. **⭐ Pinned Favorites** (exact order you pinned via `/fav` or preview)
-  2. **🔥 Auto-Learned Most Used** (automatically bubbles up fonts you pick most via `chosen_inline_result`)
-  3. **All Remaining Styles** (with `next_offset` pagination so all 54 styles are accessible)
-- **Smart Link & `@mention` Preserver** — Keeps `https://` URLs, `@usernames`, and `#hashtags` intact and clickable while styling the rest of your message (toggleable in `/settings`).
-- **Live Inline Filters** — Type `@YourBot #bio Nitesh`, `@YourBot #gothic Hello`, or `@YourBot #fav Hello` in any chat.
-- **Bio & Gamer Name Generator (`/bio <name>`)** — Generates 10 ready-to-copy decorative names with native 1-tap `copy_text` buttons.
-- **Zero Dependencies** — Pure Node 18+ built-in `fetch` and `node:test`. Runs under **25 MB RAM** on Oracle Cloud Free Tier or any Linux VPS.
+- **Inline Clean Copy (Zero `via @bot` Tag):** Type `@YourBot Hello` in any chat → tap **`📋 Copy Clean (No via @bot)`** at the top → tap any style → **auto-copies & auto-closes** straight back to your chat input box!
+- **64 Curated Styles across 4 Categories:** `Classic` (16), `Color` (12), `Fancy` (18), and `Bio` (18) — including mid-word wrap-free `Special Blue` and `Blue Keycaps`.
+- **Vibrant 3-Color Button Grid:** Native Telegram `primary` (Blue), `success` (Green), and `danger` (Red) color bands (toggleable in `/settings`).
+- **Smart Auto-Learning Inline Ranking:** Orders results by ⭐ Pinned Favorites → 🔥 Auto-Learned Most Used → All 64 styles.
+- **Smart Entity Preserver:** Keeps `https://` links, `@mentions`, and `#hashtags` clickable even inside framed/color styles.
+- **Zero External Dependencies:** Pure Node.js 18+ (`fetch`, `node:test`, atomic JSON store).
 
-## Project Structure
+## Enable Free GitHub Pages Mini App (2 Taps)
 
-```text
-src/
-├── index.js        # Entry point, graceful shutdown, polling loop (with chosen_inline_result)
-├── config.js       # Zero-dependency .env loader & validated config
-├── fonts.js        # 54 categorized Unicode fonts + Smart Entity Preserver
-├── store.js        # Atomic JSON store (favorites, auto-learned usage, settings)
-├── telegram.js     # Hardened Bot API client (timeouts + 429 retry_after)
-├── keyboards.js    # 3-column visual font picker, category tabs, colorful buttons, 1-tap copy
-└── handlers.js     # Inline queries, auto-learning feedback, DM commands, callbacks
-tests/
-└── fonts.test.js   # Built-in node:test unit suite
-```
+1. Push this repo to GitHub (`Nitesh99390/Fonts-bot`).
+2. Open **Settings → Pages → Build and deployment**:
+   - Source: **Deploy from a branch**
+   - Branch: **`main`** / Folder: **`/docs`** → **Save**
+3. Your Mini App goes live at `https://nitesh99390.github.io/Fonts-bot/` (already set as default `MINI_APP_URL`).
 
-## Quick Setup (Oracle VPS / Linux)
-
-### 1. Configure `@BotFather`
-1. Open `@BotFather` → `/mybots` → select your bot → **Bot Settings**.
-2. **Inline Mode → Turn on** (optional placeholder: `Type text or #bio / #fav ...`).
-3. **Inline Feedback → 100%** *(enables automatic most-used font learning)*.
-
-### 2. Deploy with PM2
+## Deploy on VPS (PM2)
 
 ```bash
 git clone https://github.com/Nitesh99390/Fonts-bot.git
 cd Fonts-bot
 cp .env.example .env
-nano .env   # Add your BOT_TOKEN
-
+# Set BOT_TOKEN in .env
 npm test
-pm2 start ecosystem.config.cjs
-pm2 save
+pm2 start ecosystem.config.cjs && pm2 save
 ```
-
-## Commands
-
-| Command | Description |
-| :--- | :--- |
-| `/start` | Open the 3-column visual font picker |
-| `/fav` | Pin or unpin favorite styles for Inline Mode |
-| `/bio <name>` | Generate 10 stylish Bio & Gamer names with 1-tap copy |
-| `/settings` | Toggle Smart Link & `@mention` protection |
-| `/stats` | View your top learned styles and bot usage counters |
-| `/reset` | Clear your favorite fonts list |
 
 ## License
 

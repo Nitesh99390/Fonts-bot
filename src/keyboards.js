@@ -3,9 +3,11 @@
 const { CATEGORIES, getFontsByCategory } = require("./fonts");
 
 const PAGE_SIZE = 18;
+const ROW_PALETTE = ["primary", "success", "danger"];
 
 function buildFontGridKeyboard({ uid, mode = "pick", cat = "all", page = 0, store, defaultSample }) {
   const favSet = new Set(store.getFavorites(uid));
+  const colorOn = store.getColorGrid(uid);
   const list = getFontsByCategory(cat);
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const p = Math.max(0, Math.min(page, totalPages - 1));
@@ -13,7 +15,7 @@ function buildFontGridKeyboard({ uid, mode = "pick", cat = "all", page = 0, stor
 
   const rows = [];
 
-  // Top category bar (5 compact tabs)
+  // Top category bar (5 crisp tabs — zero truncation on mobile)
   rows.push(
     CATEGORIES.map((c) => {
       const active = c.id === cat;
@@ -21,13 +23,19 @@ function buildFontGridKeyboard({ uid, mode = "pick", cat = "all", page = 0, stor
         text: active ? `\u2022 ${c.label}` : c.label,
         callback_data: `pg:${mode}:${c.id}:0`,
       };
-      if (active) btn.style = "primary";
+      if (active) {
+        btn.style = c.tabStyle || "primary";
+      } else if (colorOn && c.id === "color") {
+        btn.style = "danger";
+      }
       return btn;
     })
   );
 
-  // 3-column visual font grid
+  // 3-column colorful visual font grid
   for (let i = 0; i < slice.length; i += 3) {
+    const rowIdx = Math.floor(i / 3);
+    const rowColor = ROW_PALETTE[rowIdx % ROW_PALETTE.length];
     rows.push(
       slice.slice(i, i + 3).map((f) => {
         const preview = f.fn(f.label).slice(0, 18);
@@ -36,7 +44,11 @@ function buildFontGridKeyboard({ uid, mode = "pick", cat = "all", page = 0, stor
           text: isFav ? `\u2B50 ${preview}` : preview,
           callback_data: `${mode}:${f.id}:${cat}:${p}`,
         };
-        if (isFav) btn.style = "success";
+        if (isFav) {
+          btn.style = "success";
+        } else if (colorOn) {
+          btn.style = rowColor;
+        }
         return btn;
       })
     );
@@ -60,8 +72,8 @@ function buildFontGridKeyboard({ uid, mode = "pick", cat = "all", page = 0, stor
     ]);
   } else {
     rows.push([
-      { text: `\u2B50 Favorites (${favSet.size})`, callback_data: `pg:fav:${cat}:0`, style: "success" },
-      { text: "\uD83C\uDFB2 Random", callback_data: `rand:${cat}:${p}` },
+      { text: `\u2B50 Favs (${favSet.size})`, callback_data: `pg:fav:${cat}:0`, style: "success" },
+      { text: "\uD83C\uDFB2 Random", callback_data: `rand:${cat}:${p}`, style: "danger" },
       { text: "\uD83D\uDE80 Inline", switch_inline_query: sampleText, style: "primary" },
     ]);
   }
@@ -81,11 +93,11 @@ function buildResultKeyboard({ uid, fontId, styledText, cat = "all", page = 0, s
           : { text: "\u2B50 Pin to Top", callback_data: `tfav:${fontId}:${cat}:${page}`, style: "success" },
       ],
       [
-        { text: "\uD83C\uDFB2 Surprise Me", callback_data: `rand:${cat}:${page}` },
+        { text: "\uD83C\uDFB2 Surprise Me", callback_data: `rand:${cat}:${page}`, style: "danger" },
         { text: "\uD83D\uDCE4 Send Inline", switch_inline_query: inlineText, style: "primary" },
       ],
       [
-        { text: "\u2B05\uFE0F Back to All Fonts", callback_data: `pg:pick:${cat}:${page}` },
+        { text: "\u2B05\uFE0F Back to All Fonts", callback_data: `pg:pick:${cat}:${page}`, style: "success" },
       ],
     ],
   };
@@ -93,15 +105,26 @@ function buildResultKeyboard({ uid, fontId, styledText, cat = "all", page = 0, s
 
 function buildBioKeyboard(items) {
   return {
-    inline_keyboard: items.map((item) => [
-      { text: `\uD83D\uDCCB ${item.styled.slice(0, 42)}`, copy_text: { text: item.styled }, style: "primary" },
+    inline_keyboard: items.map((item, idx) => [
+      {
+        text: `\uD83D\uDCCB ${item.styled.slice(0, 42)}`,
+        copy_text: { text: item.styled },
+        style: ROW_PALETTE[idx % ROW_PALETTE.length],
+      },
     ]),
   };
 }
 
-function buildSettingsKeyboard(preserveLinks) {
+function buildSettingsKeyboard(preserveLinks, colorGrid = true) {
   return {
     inline_keyboard: [
+      [
+        {
+          text: colorGrid ? "\uD83C\uDFA8 Colorful Button Grid: ON" : "\uD83C\uDFA8 Colorful Button Grid: OFF",
+          callback_data: "set:color",
+          style: colorGrid ? "success" : "danger",
+        },
+      ],
       [
         {
           text: preserveLinks ? "\uD83D\uDD17 Protect Links & @mentions: ON" : "\uD83D\uDD17 Protect Links & @mentions: OFF",

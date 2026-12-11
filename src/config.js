@@ -23,8 +23,10 @@ function loadConfig() {
   const token = (process.env.BOT_TOKEN || "").trim();
   const dataDir = path.resolve(ROOT_DIR, process.env.DATA_DIR || "data");
   const pollTimeout = Math.max(5, Math.min(50, Number(process.env.POLL_TIMEOUT || 25)));
-  const maxFavorites = Math.max(5, Math.min(42, Number(process.env.MAX_FAVORITES || 20)));
+  const maxFavorites = Math.max(5, Math.min(42, Number(process.env.MAX_FAVORITES || 25)));
   const defaultSample = (process.env.DEFAULT_SAMPLE || "Hello World").trim().slice(0, 60);
+  const rawMiniApp = (process.env.MINI_APP_URL ?? "https://nitesh99390.github.io/Fonts-bot/").trim();
+  const miniAppUrl = rawMiniApp.toLowerCase() === "off" ? "" : rawMiniApp;
 
   return {
     rootDir: ROOT_DIR,
@@ -34,6 +36,7 @@ function loadConfig() {
     pollTimeout,
     maxFavorites,
     defaultSample,
+    miniAppUrl,
   };
 }
 
