@@ -11,7 +11,7 @@ android {
         minSdk = 24
         targetSdk = 34
         versionCode = 2
-        versionName = "2.0"
+        versionName = "1.1"
     }
 
     buildTypes {
@@ -33,5 +33,5 @@ android {
 }
 
 dependencies {
-    // ZERO external dependencies -> ultra-tiny (~20-30 KB) Play-Protect-safe APK
+    // Intentionally ZERO external dependencies for ultra-tiny (~15-25 KB) APK!
 }

@@ -1,6 +1,7 @@
 package com.nitesh.livefont;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -14,13 +15,12 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.InputMethodInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -31,7 +31,6 @@ public class MainActivity extends Activity {
     private static final int BG_ACTIVE = Color.parseColor("#132A1E");
     private static final int BORDER_MUTED = Color.parseColor("#30363D");
     private static final int GREEN = Color.parseColor("#2EA043");
-    private static final int BLUE = Color.parseColor("#1F6FEB");
     private static final int RED = Color.parseColor("#DA3633");
     private static final int TEXT_MAIN = Color.parseColor("#E6EDF3");
     private static final int TEXT_SUB = Color.parseColor("#8B949E");
@@ -39,6 +38,8 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private TextView statusLabel;
     private Button enableBtn;
+    private Switch toggleSwitch;
+    private EditText previewInput;
     private StyleAdapter adapter;
     private String sampleText = "Hello Bhai";
 
@@ -52,85 +53,113 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(BG_DARK);
         root.setPadding(dp(14), dp(16), dp(14), dp(12));
 
+        // Title
         TextView title = new TextView(this);
-        title.setText("\u2728 Live Font Keyboard");
+        title.setText("\u2728 Live Font Micro");
         title.setTextColor(TEXT_MAIN);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("Zero Accessibility \u2022 Play Protect Safe \u2022 Live Stylish Typing");
+        sub.setText("Default font chuno \u2192 chat box me live change hoga (Quick Tile se 1-tap ON/OFF)");
         sub.setTextColor(TEXT_SUB);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         sub.setPadding(0, dp(2), 0, dp(10));
         root.addView(sub);
 
-        // Setup bar (Step 1 Enable + Step 2 Switch)
-        LinearLayout setupCard = new LinearLayout(this);
-        setupCard.setOrientation(LinearLayout.VERTICAL);
-        setupCard.setPadding(dp(12), dp(10), dp(12), dp(10));
-        setupCard.setBackground(roundRect(BG_CARD, BORDER_MUTED, 10));
+        // Accessibility status card
+        LinearLayout statusCard = new LinearLayout(this);
+        statusCard.setOrientation(LinearLayout.HORIZONTAL);
+        statusCard.setGravity(Gravity.CENTER_VERTICAL);
+        statusCard.setPadding(dp(12), dp(10), dp(12), dp(10));
+        statusCard.setBackground(roundRect(BG_CARD, BORDER_MUTED, 10));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         );
         cardLp.bottomMargin = dp(10);
-        setupCard.setLayoutParams(cardLp);
+        statusCard.setLayoutParams(cardLp);
 
         statusLabel = new TextView(this);
         statusLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         statusLabel.setTypeface(null, Typeface.BOLD);
-        statusLabel.setPadding(0, 0, 0, dp(8));
-        setupCard.addView(statusLabel);
+        statusLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        statusCard.addView(statusLabel);
 
-        LinearLayout btnRow = new LinearLayout(this);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
-
-        enableBtn = makeBtn("1. Enable Keyboard", GREEN);
-        enableBtn.setOnClickListener(v ->
-            startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-        );
-        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, dp(38), 1f);
-        b1.rightMargin = dp(8);
-        enableBtn.setLayoutParams(b1);
-        btnRow.addView(enableBtn);
-
-        Button switchBtn = makeBtn("2. Switch Keyboard", BLUE);
-        switchBtn.setOnClickListener(v -> {
-            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-            if (imm != null) imm.showInputMethodPicker();
+        enableBtn = new Button(this);
+        enableBtn.setText("Enable");
+        enableBtn.setTextColor(Color.WHITE);
+        enableBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        enableBtn.setAllCaps(false);
+        enableBtn.setPadding(dp(12), dp(4), dp(12), dp(4));
+        enableBtn.setBackground(roundRect(GREEN, GREEN, 8));
+        enableBtn.setOnClickListener(v -> {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         });
-        switchBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(38), 1f));
-        btnRow.addView(switchBtn);
+        statusCard.addView(enableBtn);
+        root.addView(statusCard);
 
-        setupCard.addView(btnRow);
-        root.addView(setupCard);
+        // Master ON/OFF toggle row
+        LinearLayout toggleRow = new LinearLayout(this);
+        toggleRow.setOrientation(LinearLayout.HORIZONTAL);
+        toggleRow.setGravity(Gravity.CENTER_VERTICAL);
+        toggleRow.setPadding(dp(12), dp(8), dp(12), dp(8));
+        toggleRow.setBackground(roundRect(BG_CARD, BORDER_MUTED, 10));
+        LinearLayout.LayoutParams toggleLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        toggleLp.bottomMargin = dp(10);
+        toggleRow.setLayoutParams(toggleLp);
 
-        // Live test EditText
-        EditText testInput = new EditText(this);
-        testInput.setHint("Yahan tap karke Live Font Keyboard test karo...");
-        testInput.setHintTextColor(TEXT_SUB);
-        testInput.setTextColor(TEXT_MAIN);
-        testInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        testInput.setSingleLine(true);
-        testInput.setPadding(dp(12), dp(10), dp(12), dp(10));
-        testInput.setBackground(roundRect(BG_CARD, BORDER_MUTED, 10));
+        TextView toggleLabel = new TextView(this);
+        toggleLabel.setText("Live Auto-Convert");
+        toggleLabel.setTextColor(TEXT_MAIN);
+        toggleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        toggleLabel.setTypeface(null, Typeface.BOLD);
+        toggleLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        toggleRow.addView(toggleLabel);
+
+        toggleSwitch = new Switch(this);
+        toggleSwitch.setOnCheckedChangeListener((btn, checked) -> {
+            String curFont = prefs.getString("font", "special_blue");
+            if (checked && "normal".equals(curFont)) {
+                curFont = "special_blue";
+            }
+            prefs.edit()
+                .putBoolean("on", checked)
+                .putString("font", curFont)
+                .apply();
+            if (adapter != null) adapter.notifyDataSetChanged();
+        });
+        toggleRow.addView(toggleSwitch);
+        root.addView(toggleRow);
+
+        // Live preview EditText
+        previewInput = new EditText(this);
+        previewInput.setText(sampleText);
+        previewInput.setHint("Preview text likho...");
+        previewInput.setHintTextColor(TEXT_SUB);
+        previewInput.setTextColor(TEXT_MAIN);
+        previewInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        previewInput.setSingleLine(true);
+        previewInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        previewInput.setBackground(roundRect(BG_CARD, BORDER_MUTED, 10));
         LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         );
         inputLp.bottomMargin = dp(10);
-        testInput.setLayoutParams(inputLp);
-        testInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
-            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {}
+        previewInput.setLayoutParams(inputLp);
+        previewInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable s) {
                 sampleText = (s == null || s.length() == 0) ? "Hello Bhai" : s.toString();
                 if (adapter != null) adapter.notifyDataSetChanged();
             }
         });
-        root.addView(testInput);
+        root.addView(previewInput);
 
-        // 24 Styles default picker
+        // Styles list
         ListView list = new ListView(this);
         list.setDivider(null);
         list.setDividerHeight(dp(8));
@@ -141,9 +170,18 @@ public class MainActivity extends Activity {
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, pos, id) -> {
             MiniFonts.Style chosen = MiniFonts.STYLES[pos];
-            prefs.edit().putString("font", chosen.id).apply();
+            boolean turnOn = !"normal".equals(chosen.id);
+            prefs.edit()
+                .putString("font", chosen.id)
+                .putBoolean("on", turnOn)
+                .apply();
+            toggleSwitch.setChecked(turnOn);
             adapter.notifyDataSetChanged();
-            Toast.makeText(this, "Default Font: " + chosen.name, Toast.LENGTH_SHORT).show();
+            Toast.makeText(
+                this,
+                turnOn ? ("Default set: " + chosen.name) : "Live Font OFF",
+                Toast.LENGTH_SHORT
+            ).show();
         });
         root.addView(list);
 
@@ -153,34 +191,26 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        boolean enabled = isKeyboardEnabled();
-        statusLabel.setText(enabled
-            ? "\u25CF Keyboard Enabled \u2014 Tap '2. Switch Keyboard' to use"
-            : "\u25CF Keyboard OFF \u2014 Tap '1. Enable Keyboard' first");
-        statusLabel.setTextColor(enabled ? GREEN : RED);
-        enableBtn.setBackground(roundRect(enabled ? BORDER_MUTED : GREEN, enabled ? BORDER_MUTED : GREEN, 8));
+        boolean active = isAccessibilityEnabled();
+        statusLabel.setText(active ? "\u25CF Service Active" : "\u25CF Accessibility OFF");
+        statusLabel.setTextColor(active ? GREEN : RED);
+        enableBtn.setText(active ? "Settings" : "Enable");
+        enableBtn.setBackground(roundRect(active ? BORDER_MUTED : GREEN, active ? BORDER_MUTED : GREEN, 8));
+
+        toggleSwitch.setChecked(prefs.getBoolean("on", false));
         if (adapter != null) adapter.notifyDataSetChanged();
     }
 
-    private boolean isKeyboardEnabled() {
-        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-        if (imm == null) return false;
-        String pkg = getPackageName();
-        for (InputMethodInfo info : imm.getEnabledInputMethodList()) {
-            if (pkg.equals(info.getPackageName())) return true;
-        }
-        return false;
-    }
-
-    private Button makeBtn(String text, int color) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        b.setAllCaps(false);
-        b.setGravity(Gravity.CENTER);
-        b.setBackground(roundRect(color, color, 8));
-        return b;
+    private boolean isAccessibilityEnabled() {
+        String enabled = Settings.Secure.getString(
+            getContentResolver(),
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        );
+        if (enabled == null || enabled.isEmpty()) return false;
+        ComponentName target = new ComponentName(this, LiveFontService.class);
+        String full = target.flattenToString();
+        String shortName = target.flattenToShortString();
+        return enabled.contains(full) || enabled.contains(shortName);
     }
 
     private GradientDrawable roundRect(int fill, int stroke, int radiusDp) {
@@ -232,8 +262,9 @@ public class MainActivity extends Activity {
             }
 
             MiniFonts.Style style = MiniFonts.STYLES[pos];
-            String activeId = prefs.getString("font", "special_blue");
-            boolean selected = style.id.equals(activeId);
+            String activeId = prefs.getString("font", "normal");
+            boolean isOn = prefs.getBoolean("on", false);
+            boolean selected = style.id.equals(activeId) && (isOn || "normal".equals(style.id));
 
             previewTv.setText(MiniFonts.convert(style.id, sampleText));
             nameTv.setText(selected ? ("\u2713 DEFAULT \u2022 " + style.name) : style.name);
