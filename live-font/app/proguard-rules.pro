@@ -1,0 +1,3 @@
+-keep class com.nitesh.livefont.MainActivity { *; }
+-keep class com.nitesh.livefont.LiveFontService { *; }
+-keep class com.nitesh.livefont.FontTileService { *; }
