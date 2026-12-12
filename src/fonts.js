@@ -324,17 +324,95 @@ function renderRawFont(font, text, preserveEntities = true) {
  * - If text contains *highlighted* segments (e.g., "Kal *party* hai"), styles ONLY the starred words!
  * - Otherwise styles the full text while preserving URLs, @mentions, and #hashtags.
  */
-function renderFont(font, text, preserveEntities = true) {
-  const input = String(text);
+// ── Unicode De-Styler (Converts fancy Unicode back to clean ASCII) ──
+const NORMALIZE_RANGES = [
+  // [start, end, asciiStart]
+  [0x1d400, 0x1d419, 65], [0x1d41a, 0x1d433, 97], // Serif Bold
+  [0x1d434, 0x1d44d, 65], [0x1d44e, 0x1d467, 97], // Serif Italic
+  [0x1d468, 0x1d481, 65], [0x1d482, 0x1d49b, 97], // Serif Bold Italic
+  [0x1d49c, 0x1d4b5, 65], [0x1d4b6, 0x1d4cf, 97], // Script
+  [0x1d4d0, 0x1d4e9, 65], [0x1d4ea, 0x1d503, 97], // Script Bold
+  [0x1d504, 0x1d51d, 65], [0x1d51e, 0x1d537, 97], // Fraktur
+  [0x1d538, 0x1d551, 65], [0x1d552, 0x1d56b, 97], // Double-Struck
+  [0x1d56c, 0x1d585, 65], [0x1d586, 0x1d59f, 97], // Fraktur Bold
+  [0x1d5a0, 0x1d5b9, 65], [0x1d5ba, 0x1d5d3, 97], // Sans
+  [0x1d5d4, 0x1d5ed, 65], [0x1d5ee, 0x1d607, 97], // Sans Bold
+  [0x1d608, 0x1d621, 65], [0x1d622, 0x1d63b, 97], // Sans Italic
+  [0x1d63c, 0x1d655, 65], [0x1d656, 0x1d66f, 97], // Sans Bold Italic
+  [0x1d670, 0x1d689, 65], [0x1d68a, 0x1d6a3, 97], // Monospace
+  [0x1d7ce, 0x1d7d7, 48], [0x1d7d8, 0x1d7e1, 48], // Bold / Double-Struck Digits
+  [0x1d7e2, 0x1d7eb, 48], [0x1d7ec, 0x1d7f5, 48], // Sans / Sans Bold Digits
+  [0x1d7f6, 0x1d7ff, 48],                         // Mono Digits
+  [0xff21, 0xff3a, 65],   [0xff41, 0xff5a, 97],   // Fullwidth Letters
+  [0xff10, 0xff19, 48],                           // Fullwidth Digits
+  [0x24b6, 0x24cf, 65],   [0x24d0, 0x24e9, 97],   // Circled Letters
+  [0x1f130, 0x1f149, 65], [0x1f150, 0x1f169, 65], // Squared / Neg Circled
+  [0x1f170, 0x1f189, 65], [0x1f1e6, 0x1f1ff, 65], // Neg Squared / Regional Blue
+];
+
+const NORMALIZE_EXCEPTIONS = {
+  0x212c: "B", 0x2130: "E", 0x2131: "F", 0x210b: "H", 0x2110: "I",
+  0x2112: "L", 0x2133: "M", 0x211b: "R", 0x212f: "e", 0x210a: "g", 0x2134: "o",
+  0x2102: "C", 0x210d: "H", 0x2115: "N", 0x2119: "P", 0x211a: "Q", 0x211d: "R", 0x2124: "Z",
+  0x212d: "C", 0x210c: "H", 0x2111: "I", 0x211c: "R", 0x2128: "Z",
+  0x210e: "h", 0x3000: " ", 0x24ea: "0",
+  // Small caps
+  0x1d00: "a", 0x0299: "b", 0x1d04: "c", 0x1d05: "d", 0x1d07: "e", 0xa730: "f",
+  0x0262: "g", 0x029c: "h", 0x026a: "i", 0x1d0a: "j", 0x1d0b: "k", 0x029f: "l",
+  0x1d0d: "m", 0x0274: "n", 0x1d0f: "o", 0x1d18: "p", 0x01eb: "q", 0x0280: "r",
+  0x1d1b: "t", 0x1d1c: "u", 0x1d20: "v", 0x1d21: "w", 0x028f: "y", 0x1d22: "z",
+};
+
+function normalizeUnicode(str) {
+  let out = "";
+  for (const ch of String(str || "")) {
+    const cp = ch.codePointAt(0);
+    if (cp === 0x200b || cp === 0xfe0f || cp === 0x20e3) continue;
+    if (NORMALIZE_EXCEPTIONS[cp]) {
+      out += NORMALIZE_EXCEPTIONS[cp];
+      continue;
+    }
+    let mapped = null;
+    for (let i = 0; i < NORMALIZE_RANGES.length; i++) {
+      const [s, e, base] = NORMALIZE_RANGES[i];
+      if (cp >= s && cp <= e) {
+        mapped = String.fromCharCode(base + (cp - s));
+        break;
+      }
+    }
+    out += mapped !== null ? mapped : ch;
+  }
+  return out.replace(/ {2,}/g, " ").trim();
+}
+
+/**
+ * Smart renderer:
+ * - Auto-normalizes already-styled Unicode text before applying a new font.
+ * - If text contains *highlighted* segments (e.g., "Kal *party* hai"), styles ONLY the starred words.
+ * - Optionally wraps output in the user's custom signature frame (customSign: { prefix, suffix }).
+ */
+function renderFont(font, text, preserveEntities = true, customSign = null) {
+  const raw = String(text);
+  const input = /[\u1D00-\u1D7F\u24B6-\u24EA\uFF10-\uFF5A]|\uD835|\uD83C/.test(raw)
+    ? normalizeUnicode(raw)
+    : raw;
+  let result;
   if (STAR_HIGHLIGHT_RE.test(input)) {
     STAR_HIGHLIGHT_RE.lastIndex = 0;
-    return input.replace(STAR_HIGHLIGHT_RE, (_, inner) => renderRawFont(font, inner, preserveEntities));
+    result = input.replace(STAR_HIGHLIGHT_RE, (_, inner) => renderRawFont(font, inner, preserveEntities));
+  } else {
+    result = renderRawFont(font, input, preserveEntities);
   }
-  return renderRawFont(font, input, preserveEntities);
+  if (customSign && (customSign.prefix || customSign.suffix)) {
+    const p = customSign.prefix ? `${customSign.prefix} ` : "";
+    const s = customSign.suffix ? ` ${customSign.suffix}` : "";
+    return `${p}${result}${s}`;
+  }
+  return result;
 }
 
 function buildStyleCombos(text, preserveEntities = true) {
-  const clean = String(text || "Hello World").trim();
+  const clean = normalizeUnicode(String(text || "Hello World").trim()) || "Hello World";
   const words = clean.split(/\s+/);
   const first = words[0] || clean;
   const rest = words.slice(1).join(" ");
@@ -373,6 +451,61 @@ function buildStyleCombos(text, preserveEntities = true) {
   ];
 }
 
+function buildDecorated(text, preserveEntities = true) {
+  const clean = normalizeUnicode(String(text || "Hello World").trim()) || "Hello World";
+  const b = renderRawFont(FONT_MAP.get("sans_bold"), clean, preserveEntities);
+  const sc = renderRawFont(FONT_MAP.get("script_bold"), clean, preserveEntities);
+  const sm = renderRawFont(FONT_MAP.get("small_caps"), clean, preserveEntities);
+  const g = renderRawFont(FONT_MAP.get("gothic_bold"), clean, preserveEntities);
+  return [
+    { name: "Royal Crown",   styled: `\uD83D\uDC51\u2500\u2726 ${b} \u2726\u2500\uD83D\uDC51` },
+    { name: "Angel Wings",   styled: `\u0F3A\u2605\u5F61 ${sc} \u5F61\u2605\u0F3B` },
+    { name: "Cyber Bracket", styled: `\u300E ${b} \u300F` },
+    { name: "Starlight",     styled: `\u2727\uFF65\uFF9F: *\u2727 ${sm} \u2727*: \uFF65\uFF9F\u2727` },
+    { name: "Flame Banner",  styled: `\uD83D\uDD25\u2501\u2501 ${g} \u2501\u2501\uD83D\uDD25` },
+    { name: "Diamond VIP",   styled: `\uD83D\uDC8E \u2022 ${b} \u2022 \uD83D\uDC8E` },
+    { name: "Clean Quote",   styled: `\u275D ${sc} \u275E` },
+    { name: "Arrow Focus",   styled: `\u27A4 ${b} \u27A4` },
+    { name: "Verified Box",  styled: `\u3010\u2705 ${b}\u3011` },
+    { name: "Aesthetic Bar", styled: `\u2500\u2500\u2500 \u22C6\u22C5\u2606\u22C5\u22C6 ${sm} \u22C6\u22C5\u2606\u22C5\u22C6 \u2500\u2500\u2500` },
+  ];
+}
+
+function buildCaseTools(text) {
+  const plain = normalizeUnicode(String(text || "Hello World").trim()) || "Hello World";
+  const title = plain.replace(/\b\w/g, (c) => c.toUpperCase());
+  let alt = "";
+  for (let i = 0; i < plain.length; i++) {
+    alt += i % 2 === 0 ? plain[i].toLowerCase() : plain[i].toUpperCase();
+  }
+  return [
+    { name: "Clean Plain Text", styled: plain },
+    { name: "UPPERCASE",        styled: plain.toUpperCase() },
+    { name: "lowercase",        styled: plain.toLowerCase() },
+    { name: "Title Case",       styled: title },
+    { name: "aLtErNaTiNg",      styled: alt },
+    { name: "S P A C E D",      styled: [...plain.toUpperCase()].join(" ") },
+    { name: "Reversed",         styled: [...plain].reverse().join("") },
+  ];
+}
+
+const SYMBOLS_PACK = [
+  { name: "Star Divider",     styled: "\u2500\u2500\u2500 \u22C6\u22C5\u2606\u22C5\u22C6 \u2500\u2500\u2500" },
+  { name: "Minimal Line",     styled: "\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501" },
+  { name: "Sparkle Divider",  styled: "\u22B9\uFF65\uFF9F:\u2727\u2500\u2500\u2500\u2500\u2727:\uFF65\uFF9F\u22B9" },
+  { name: "Diamond Line",     styled: "\u25C6\u2500\u2500\u2500\u2500\u2500\u2500\u2726\u2500\u2500\u2500\u2500\u2500\u2500\u25C6" },
+  { name: "Crown Pack",       styled: "\uD83D\uDC51 \u2605 \u2726 \u2727 \u2736 \u2728 \u26A1" },
+  { name: "Arrow Pack",       styled: "\u27A4 \u279C \u2192 \u27B3 \u27A1\uFE0F \u00BB \u25B8" },
+  { name: "Check & Badges",   styled: "\u2705 \u2714 \u2716 \u26A0\uFE0F \uD83D\uDD25 \uD83D\uDCAF \uD83D\uDC8E" },
+  { name: "Aesthetic Hearts", styled: "\u2661 \u2665 \u2764\uFE0F\u200D\uD83D\uDD25 \uD83D\uDDA4 \uD83E\uDD0D \u2728" },
+  { name: "Happy Hug",        styled: "(\u3065\uFF61\u25D5\u203F\u203F\u25D5\uFF61)\u3065" },
+  { name: "Shrug",            styled: "\u00AF\\_(\u30C4)_/\u00AF" },
+  { name: "Cool Shades",      styled: "(\u2310\u25A0_\u25A0)" },
+  { name: "Table Flip",       styled: "(\u256F\u00B0\u25A1\u00B0)\u256F\uFE35 \u253B\u2501\u253B" },
+  { name: "Sparkle Wink",     styled: "(\u2727\u03C9\u2727)" },
+  { name: "Flex Strong",      styled: "\u1559(\u141B)\u1557" },
+];
+
 function getFontsByCategory(cat = "all") {
   if (!cat || cat === "all") return FONTS;
   return FONTS.filter((f) => f.cat === cat);
@@ -387,13 +520,25 @@ function searchFonts(keyword, list = FONTS) {
   return matched.length ? matched : list;
 }
 
+
+function safeSlice(str, maxCodePoints) {
+  const chars = Array.from(String(str || ""));
+  if (chars.length <= maxCodePoints) return chars.join("");
+  return chars.slice(0, maxCodePoints).join("");
+}
+
 module.exports = {
+  safeSlice,
   FONTS,
   FONT_MAP,
   CATEGORIES,
+  SYMBOLS_PACK,
   applySmart,
+  normalizeUnicode,
   renderFont,
   buildStyleCombos,
+  buildDecorated,
+  buildCaseTools,
   getFontsByCategory,
   searchFonts,
 };

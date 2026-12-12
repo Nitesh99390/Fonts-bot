@@ -35,13 +35,22 @@ class UserStore {
   _ensureUser(uid) {
     const key = String(uid);
     if (!this.data.users[key] || typeof this.data.users[key] !== "object") {
-      this.data.users[key] = { favorites: [], usage: {}, preserveLinks: true, colorGrid: true };
+      this.data.users[key] = {
+        favorites: [],
+        usage: {},
+        preserveLinks: true,
+        colorGrid: true,
+        defaultFont: "",
+        sign: null,
+      };
     }
     const u = this.data.users[key];
     if (!Array.isArray(u.favorites)) u.favorites = [];
     if (!u.usage || typeof u.usage !== "object") u.usage = {};
     if (typeof u.preserveLinks !== "boolean") u.preserveLinks = true;
     if (typeof u.colorGrid !== "boolean") u.colorGrid = true;
+    if (typeof u.defaultFont !== "string") u.defaultFont = "";
+    if (u.sign && typeof u.sign !== "object") u.sign = null;
     return u;
   }
 
@@ -62,6 +71,39 @@ class UserStore {
     } catch (err) {
       console.error("[store] failed to save:", err.message);
     }
+  }
+
+  getDefaultFont(uid) {
+    const u = this.data.users[String(uid)];
+    return typeof u?.defaultFont === "string" ? u.defaultFont : "";
+  }
+
+  setDefaultFont(uid, fontId) {
+    const u = this._ensureUser(uid);
+    u.defaultFont = fontId || "";
+    this._scheduleSave();
+    return u.defaultFont;
+  }
+
+  getSign(uid) {
+    const u = this.data.users[String(uid)];
+    if (u?.sign && (u.sign.prefix || u.sign.suffix)) return u.sign;
+    return null;
+  }
+
+  setSign(uid, prefix, suffix) {
+    const u = this._ensureUser(uid);
+    const p = String(prefix || "").trim().slice(0, 12);
+    const s = String(suffix || "").trim().slice(0, 12);
+    u.sign = p || s ? { prefix: p, suffix: s } : null;
+    this._scheduleSave();
+    return u.sign;
+  }
+
+  clearSign(uid) {
+    const u = this._ensureUser(uid);
+    u.sign = null;
+    this._scheduleSave();
   }
 
   getFavorites(uid) {

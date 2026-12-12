@@ -40,19 +40,23 @@ async function main() {
 
   await tg.call("setMyCommands", {
     commands: [
-      { command: "start", description: "Open 3-column colorful font picker (74 styles)" },
-      { command: "combo", description: "Generate mixed multi-style combos" },
-      { command: "bio", description: "Generate stylish Bio & Gamer names" },
-      { command: "find", description: "Search fonts by keyword (e.g. /find blue)" },
-      { command: "fav", description: "Pin favorite styles to top of inline mode" },
-      { command: "settings", description: "Colorful grid & smart link protection" },
-      { command: "stats", description: "View your top styles & bot stats" },
-      { command: "reset", description: "Clear your favorite fonts" },
+      { command: "start", description: "Open clean 74-font picker" },
+      { command: "default", description: "Set #1 Default font (auto-reply & inline top)" },
+      { command: "style", description: "Style a replied message (works in groups)" },
+      { command: "combo", description: "Mixed multi-style combos" },
+      { command: "dec", description: "Aesthetic decorated frames" },
+      { command: "sym", description: "Dividers, symbols & kaomoji" },
+      { command: "bio", description: "Stylish Bio & Gamer names" },
+      { command: "plain", description: "Convert fancy Unicode back to normal text" },
+      { command: "sign", description: "Set custom prefix/suffix signature frame" },
+      { command: "fav", description: "Pin favorite fonts to top" },
+      { command: "settings", description: "Default font, grid colors & link safety" },
+      { command: "stats", description: "Your top styles & bot stats" },
     ],
   }).catch(() => {});
 
   const handlers = createHandlers({ tg, store, config, getBotUsername: () => botUsername });
-  console.log(`[boot] Fonts-bot v4.0 online as @${botUsername} (${FONTS.length} styles loaded)`);
+  console.log(`[boot] Fonts-bot v5.1 online as @${botUsername} (${FONTS.length} styles loaded)`);
 
   const shutdown = (sig) => {
     if (!running) return;
@@ -81,10 +85,20 @@ async function main() {
       );
       backoffMs = 1000;
 
+      // Keep only the latest inline_query per user in this batch so rapid typing never clogs or hangs
+      const latestInlineByUser = new Map();
       for (const upd of updates) {
         offset = upd.update_id + 1;
+        if (upd.inline_query && upd.inline_query.from?.id) {
+          latestInlineByUser.set(upd.inline_query.from.id, upd.inline_query);
+        }
+      }
+      for (const upd of updates) {
         if (upd.inline_query) {
-          handlers.onInlineQuery(upd.inline_query).catch((e) => console.error("[inline]", e.message));
+          const uid = upd.inline_query.from?.id;
+          if (!uid || latestInlineByUser.get(uid) === upd.inline_query) {
+            handlers.onInlineQuery(upd.inline_query).catch((e) => console.error("[inline]", e.message));
+          }
         } else if (upd.chosen_inline_result) {
           handlers.onChosenInlineResult(upd.chosen_inline_result).catch((e) => console.error("[chosen]", e.message));
         } else if (upd.callback_query) {

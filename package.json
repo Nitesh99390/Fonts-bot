@@ -1,27 +1,14 @@
 {
   "name": "fonts-bot",
-  "version": "4.0.0",
-  "description": "Smart Telegram Live Inline Font Bot v4.0 with 74 colorful Unicode styles, *Highlight* mode, Multi-Style Combos, 2-column Clean-Copy Mini App, and auto-learning favorites.",
+  "version": "5.1.0",
+  "description": "Clean & Advanced Telegram Fonts Bot — 74 styles, Default Font auto-mode, Combos, Decorators, Symbols, Unicode De-Styler & Clean Copy Mini App",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test tests/*.test.js",
-    "check": "node --check src/index.js && node --check src/config.js && node --check src/fonts.js && node --check src/store.js && node --check src/telegram.js && node --check src/keyboards.js && node --check src/handlers.js && node --check src/server.js"
+    "test": "node --test tests/*.test.js"
   },
-  "keywords": [
-    "telegram-bot",
-    "inline-bot",
-    "telegram-mini-app",
-    "unicode-fonts",
-    "stylish-text",
-    "nodejs"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Nitesh99390/Fonts-bot.git"
-  },
-  "license": "MIT",
   "engines": {
     "node": ">=18.0.0"
-  }
+  },
+  "license": "MIT"
 }
